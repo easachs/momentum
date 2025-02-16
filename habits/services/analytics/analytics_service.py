@@ -4,17 +4,17 @@ from django.db.models import (
     Count, Q, Value, Case, When, DateField, IntegerField
 )
 from django.db.models.functions import Cast
-from habits.models import Habit, AIHabitSummary
+from habits.models import Habit
 
 class HabitAnalyticsService:
     def __init__(self, user):
         self.user = user
+        self.request = None
 
     def get_habits_with_analytics(self):
         """Get habits with all necessary annotations for analytics"""
         today = timezone.localtime(timezone.now()).date()
         start_of_week = today - timedelta(days=today.weekday())
-        start_of_month = today.replace(day=1)
 
         return (self.user.habits.all()
             .select_related('user')
@@ -26,9 +26,6 @@ class HabitAnalyticsService:
                         completions__completed_at__gte=start_of_week,
                         completions__completed_at__lte=today
                     )),
-                month_count=Count('completions',
-                    filter=Q(completions__completed_at__gte=Cast(Value(start_of_month),
-                                                             output_field=DateField()))),
                 total_completions=Count('completions'),
                 needs_completion_daily=Case(
                     When(frequency='daily', completed_today=0, then=Value(1)),
@@ -52,7 +49,6 @@ class HabitAnalyticsService:
                 "completions_count": habit.total_completions,
                 "possible_completions": habit.get_total_possible_completions(),
                 "week_count": habit.completed_this_week,
-                "month_count": habit.month_count,
                 "streak_days": habit.current_streak(),
             }
             for habit in habits
@@ -100,7 +96,6 @@ class HabitAnalyticsService:
                 total_completions * 100 / total_possible if total_possible > 0 else 0.0, 1
             ),
             'this_week_completions': sum(h['week_count'] for h in habits_data),
-            'this_month_completions': sum(h['month_count'] for h in habits_data),
             'category_stats': category_stats,
             'best_streak': max((h['streak_days'] for h in habits_data), default=0),
             'total_completions': total_completions,
@@ -114,41 +109,74 @@ class HabitAnalyticsService:
             'incomplete_weekly': habits.filter(frequency='weekly', completed_this_week=0).count(),
         }
 
-    def get_habits_by_view_mode(self, habits, view_mode='frequency'):
-        """Organize habits based on view mode (category or frequency)"""
+    def get_list_view_data(self, selected_category=None):
+        """Get all data needed for the habit list view"""
+        # Get habits with annotations
+        habits = self.get_habits_with_analytics()
+
+        # Get unique frequencies and categories from existing habits
+        existing_frequencies = set(habits.values_list('frequency', flat=True))
+        existing_categories = set(habits.values_list('category', flat=True))
+
+        # Apply filters if needed
+        if selected_category:
+            habits = habits.filter(category=selected_category)
+
+        # Apply frequency filter if present
+        selected_frequency = self.request.GET.get('frequency')
+        if selected_frequency:
+            habits = habits.filter(frequency=selected_frequency)
+
+        # Get analytics and notifications
+        analytics = self.get_analytics(habits)
+        notifications = self.get_notifications(habits)
+
+        # Organize habits by category
+        categorized_habits = self._get_categorized_habits(habits)
+
+        # Filter choices to only show existing categories
+        filtered_categories = [
+            (value, label) 
+            for value, label in Habit.CATEGORY_CHOICES 
+            if value in existing_categories
+        ]
+
+        # Add frequencies if there are multiple
+        frequencies = []
+        if len(existing_frequencies) > 1:
+            frequencies = [
+                (value, label)
+                for value, label in Habit.FREQUENCY_CHOICES
+                if value in existing_frequencies
+            ]
+
+        return {
+            'notifications': notifications,
+            'analytics': analytics,
+            'categories': filtered_categories,
+            'frequencies': frequencies,
+            'show_frequency_filter': bool(frequencies),
+            'categorized_habits': categorized_habits,
+            'has_any_habits': any(data['habits'] for data in categorized_habits.values())
+        }
+
+    def _get_categorized_habits(self, habits):
+        """Organize habits by category"""
         # Add streak to each habit
         for habit in habits:
             habit.streak = habit.current_streak()
 
-        if view_mode == 'category':
-            categorized_habits = {}
-            for category, label in Habit.CATEGORY_CHOICES:
-                categorized_habits[category] = {
-                    'label': label,
-                    'habits': []
-                }
-            
-            for habit in habits:
-                categorized_habits[habit.category]['habits'].append(habit)
-            
-            return {
-                'categorized_habits': categorized_habits,
-                'has_any_habits': any(data['habits'] for data in categorized_habits.values())
+        categorized_habits = {}
+        for category, label in Habit.CATEGORY_CHOICES:
+            categorized_habits[category] = {
+                'label': label,
+                'habits': []
             }
-        else:  # frequency view
-            daily_habits = []
-            weekly_habits = []
-            
-            for habit in habits:
-                if habit.frequency == 'daily':
-                    daily_habits.append(habit)
-                else:
-                    weekly_habits.append(habit)
-            
-            return {
-                'daily_habits': daily_habits,
-                'weekly_habits': weekly_habits
-            }
+
+        for habit in habits:
+            categorized_habits[habit.category]['habits'].append(habit)
+
+        return categorized_habits
 
     def get_habit_detail_data(self, habit, completions=None):
         """Get all analytics data needed for habit detail view"""
@@ -183,7 +211,6 @@ class HabitAnalyticsService:
         """Calculate detailed analytics for a single habit"""
         today = timezone.localtime(timezone.now()).date()
         start_of_week = today - timedelta(days=today.weekday())
-        start_of_month = today.replace(day=1)
 
         if completions is None:
             completions = list(habit.completions.all())
@@ -200,8 +227,6 @@ class HabitAnalyticsService:
                                if c.completed_at >= habit.created_at.date()])
         week_completions = len([c for c in completions 
                               if start_of_week <= c.completed_at <= today])
-        month_completions = len([c for c in completions 
-                               if start_of_month <= c.completed_at <= today])
 
         return {
             'total_completions': total_completions,
@@ -210,39 +235,6 @@ class HabitAnalyticsService:
                 (total_completions * 100 / total_possible) if total_possible > 0 else 0, 1
             ),
             'this_week_completions': week_completions,
-            'this_month_completions': month_completions,
             'current_streak': habit.current_streak(),
             'longest_streak': habit.longest_streak(),
-        }
-
-    def get_list_view_data(self, view_mode='frequency', selected_category=None):
-        """Get all data needed for the habit list view"""
-        # Get habits with annotations
-        habits = self.get_habits_with_analytics()
-        
-        # Apply category filter if needed
-        if selected_category:
-            habits = habits.filter(category=selected_category)
-        
-        # Get analytics and notifications
-        analytics = self.get_analytics(habits)
-        notifications = self.get_notifications(habits)
-        
-        # Get habits organized by view mode
-        view_data = self.get_habits_by_view_mode(habits, view_mode)
-        
-        # Get latest AI summary
-        latest_summary = AIHabitSummary.objects.filter(
-            user=self.user
-        ).first()
-        
-        return {
-            'object_list': habits,
-            'notifications': notifications,
-            'habit_analytics': analytics,
-            'analytics': analytics,
-            'view_mode': view_mode,
-            'habit_categories': Habit.CATEGORY_CHOICES,
-            'latest_summary': latest_summary,
-            **view_data  # Include categorized_habits or daily/weekly habits
         }

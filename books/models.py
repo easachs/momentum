@@ -59,9 +59,6 @@ class Book(models.Model):
     def __str__(self):
         return f"{self.title} ({self.get_status_display()})"
 
-    def get_absolute_url(self):
-        return reverse('books:book_detail', kwargs={'pk': self.pk})
-
     def clean(self):
         # Validate dates
         if self.date_started and self.date_finished:

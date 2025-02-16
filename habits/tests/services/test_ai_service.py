@@ -42,7 +42,6 @@ class TestAIHabitService(TestCase):
 
         # Create test applications
         self.today = timezone.now()
-        self.month_ago = self.today - timedelta(days=30)
         
         # Store the application instances
         self.recent_app1 = Application.objects.create(
@@ -156,14 +155,12 @@ class TestAIHabitService(TestCase):
                 'name': 'Exercise',
                 'frequency': 'daily',
                 'streak': 1,
-                'monthly_completions': 1,
                 'category': 'health'
             }
         ]
 
         application_context = {
             'total': 2,
-            'recent': 1,
             'active': 1
         }
 
@@ -188,14 +185,12 @@ class TestAIHabitService(TestCase):
                 'name': 'Exercise',
                 'frequency': 'daily',
                 'streak': 1,
-                'monthly_completions': 1,
                 'category': 'health'
             }
         ]
 
         application_context = {
             'total': 0,
-            'recent': 0,
             'active': 0
         }
 
@@ -233,5 +228,4 @@ class TestAIHabitService(TestCase):
 
         stats = self.service._gather_application_stats(self.user)
         self.assertEqual(stats['total'], 2)
-        self.assertEqual(stats['recent'], 2)
         self.assertEqual(stats['active'], 2) 

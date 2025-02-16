@@ -25,9 +25,6 @@ class Food(models.Model):
     def __str__(self):
         return f"{self.name} ({self.date})"
 
-    def get_absolute_url(self):
-        return reverse('nutrition:food_detail', kwargs={'pk': self.pk})
-
 class Weight(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

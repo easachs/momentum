@@ -1,26 +1,22 @@
 from datetime import timedelta
 from django.db import models
 from django.core.validators import MinLengthValidator
-from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.conf import settings
 
-# Models in Django are similar to ActiveRecord models in Rails
-# They inherit from models.Model instead of ApplicationRecord
-
 class Habit(models.Model):
-    # Enum-like choices - Similar to Rails enum but defined explicitly
-    # In Rails this might be: enum category: { health: 0, productivity: 1, learning: 2 }
+    FREQUENCY_CHOICES = [
+        ("daily", "Daily"),
+        ("weekly", "Weekly"),
+    ]
+
     CATEGORY_CHOICES = [
         ("health", "Health"),
         ("productivity", "Productivity"),
         ("learning", "Learning"),
     ]
 
-    # ForeignKey is equivalent to belongs_to in Rails
-    # on_delete=models.CASCADE is like dependent: :destroy
-    # related_name='habits' creates the inverse has_many (like has_many :habits in User model)
     user = models.ForeignKey(
         get_user_model(),
         on_delete=models.CASCADE,
@@ -29,22 +25,16 @@ class Habit(models.Model):
         blank=False
     )
 
-    # CharField is similar to t.string in Rails migrations
-    # validators are like Rails validations but defined at the field level
     name = models.CharField(
         max_length=100,
-        validators=[MinLengthValidator(3)]  # Rails: validates :name, length: { minimum: 3 }
+        validators=[MinLengthValidator(3)]
     )
 
-    # TextField is like t.text in Rails
-    # blank=True, null=True allows empty values (Rails: allows_nil: true)
     description = models.TextField(blank=True, null=True)
 
-    # Choices field - another enum-like field
-    # In Rails: enum frequency: { daily: 0, weekly: 1 }
     frequency = models.CharField(
         max_length=10,
-        choices=[("daily", "Daily"), ("weekly", "Weekly")],
+        choices=FREQUENCY_CHOICES,
         default="daily",
     )
 
@@ -54,22 +44,14 @@ class Habit(models.Model):
         default="health",
     )
 
-    # auto_now_add is like t.timestamps in Rails (for created_at)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        # Compound unique constraint - Rails: validates :name, uniqueness: { scope: :user_id }
         unique_together = ['name', 'user']
 
-    # String representation - like def to_s in Ruby
     def __str__(self):
         return self.name
 
-    # Similar to Rails' url helpers but more explicit
-    def get_absolute_url(self):
-        return reverse('habits:habit_detail', kwargs={'pk': self.pk})
-
-    # Instance methods - similar to Ruby instance methods
     def is_completed_for_date(self, date=None):
         if date is None:
             date = timezone.localtime(timezone.now()).date()
@@ -113,22 +95,19 @@ class Habit(models.Model):
             return created
 
     def current_streak(self):
-        # Complex business logic method
-        # Similar to how you'd write it in Ruby, but with Python syntax
         today = timezone.localtime(timezone.now()).date()
         streak = 0
         date = today
 
         if self.frequency == 'daily':
-            # While loop is similar to Ruby's while
             while self.is_completed_for_date(date):
                 streak += 1
                 date -= timedelta(days=1)
-        else:  # weekly
+        else: # weekly
             current_week_start = today - timedelta(days=today.weekday())
             week_start = current_week_start
 
-            while True:  # Ruby's loop do
+            while True:
                 week_end = week_start + timedelta(days=6)
                 if self.completions.filter(
                     completed_at__gte=week_start,
@@ -149,7 +128,6 @@ class Habit(models.Model):
 
         longest = current = 1
         if self.frequency == 'daily':
-            # No need to convert to dates since completed_at is already a date
             dates = list(completions)  # Convert queryset to list
             for i in range(1, len(dates)):
                 if (dates[i] - dates[i-1]).days == 1:
@@ -157,11 +135,10 @@ class Habit(models.Model):
                     longest = max(longest, current)
                 else:
                     current = 1
-        else:  # weekly
+        else: # weekly
             # Group completions by week
             week_completions = {}
             for completion in completions:
-                # completion is already a date, so no need for .date()
                 week_start = completion - timedelta(days=completion.weekday())
                 week_completions[week_start] = True
 
@@ -184,7 +161,7 @@ class Habit(models.Model):
 
         if self.frequency == 'daily':
             return max(1, days_since_creation)
-        else:  # weekly
+        else: # weekly
             return max(1, (days_since_creation + 6) // 7)
 
     def get_current_week_completion(self):
@@ -196,21 +173,16 @@ class Habit(models.Model):
             completed_at__lte=today
         ).first()
 
-
-# Join model - similar to a HABTM or has_many :through in Rails
 class HabitCompletion(models.Model):
-    # belongs_to :habit in Rails
     habit = models.ForeignKey(
         Habit,
-        on_delete=models.CASCADE,  # dependent: :destroy
-        related_name='completions'  # has_many :completions
+        on_delete=models.CASCADE,
+        related_name='completions'
     )
     completed_at = models.DateField()
 
     class Meta:
-        # This ensures database-level uniqueness
         unique_together = ['habit', 'completed_at']
-        # Default ordering - Rails: default_scope { order(completed_at: :desc) }
         ordering = ['-completed_at']
 
     def __str__(self):

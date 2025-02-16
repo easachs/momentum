@@ -51,29 +51,22 @@ class AIHabitService:
 
     def _gather_habit_stats(self, habits):
         today = timezone.localtime(timezone.now()).date()
-        month_ago = today - timedelta(days=30)
 
         return [{
             'name': habit.name,
             'frequency': habit.frequency,
             'streak': habit.current_streak(),
-            'monthly_completions': habit.completions.filter(
-                completed_at__gte=month_ago
-            ).count(),
             'category': habit.category
         } for habit in habits]
 
     def _gather_application_stats(self, user):
         """Get basic application statistics"""
         now = timezone.now()
-        month_ago = now - timedelta(days=30)
 
         applications = Application.objects.filter(user=user)
-        recent_applications = applications.filter(created_at__gte=month_ago)
 
         return {
             'total': applications.count(),
-            'recent': recent_applications.count(),
             'active': applications.filter(status__in=['applied', 'interviewing']).count()
         }
 
@@ -84,12 +77,10 @@ class AIHabitService:
             prompt += f"- {habit['name']} ({habit['category']})\n"
             prompt += f"  * Frequency: {habit['frequency']}\n"
             prompt += f"  * Current streak: {habit['streak']}\n"
-            prompt += f"  * Completions in last 30 days: {habit['monthly_completions']}\n\n"
 
         if application_context['total'] > 0:
             prompt += f"\nJob Search Status:\n"
             prompt += f"- Total Applications: {application_context['total']}\n"
-            prompt += f"- Applications in Last 30 Days: {application_context['recent']}\n"
             prompt += f"- Active Applications: {application_context['active']}\n"
 
         prompt += "\nPlease provide:\n"

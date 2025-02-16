@@ -35,4 +35,4 @@ def filter_by_category(habits, category):
     # Handle both QuerySet and list inputs
     if hasattr(habits, 'filter'):
         return habits.filter(category=category)
-    return [habit for habit in habits if getattr(habit, 'category', '') == category] 
+    return [habit for habit in habits if getattr(habit, 'category', '') == category]

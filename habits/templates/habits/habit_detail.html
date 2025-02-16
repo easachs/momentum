@@ -94,7 +94,6 @@
                 <h2 class="font-semibold text-lg mb-3">Recent Activity</h2>
                 <div class="space-y-2">
                     <p>This Week: {{ analytics.this_week_completions }} completion{{ analytics.this_week_completions|pluralize }}</p>
-                    <p>This Month: {{ analytics.this_month_completions }} completion{{ analytics.this_month_completions|pluralize }}</p>
                     <p>Current Streak: {{ analytics.current_streak }} {% if habit.frequency == 'daily' %}day{{ analytics.current_streak|pluralize }}{% else %}week{{ analytics.current_streak|pluralize }}{% endif %}</p>
                 </div>
             </div>

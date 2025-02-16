@@ -225,7 +225,6 @@ class LeaderboardView(LoginRequiredMixin, View):
 def get_habit_analytics(habits):
     today = timezone.localtime(timezone.now()).date()
     start_of_week = today - timedelta(days=today.weekday())
-    start_of_month = today.replace(day=1)
 
     habits = habits.annotate(
         completions_count=Count('completions',
@@ -233,11 +232,6 @@ def get_habit_analytics(habits):
         week_count=Count('completions',
             filter=Q(
                 completions__completed_at__gte=start_of_week,
-                completions__completed_at__lte=today
-            )),
-        month_count=Count('completions',
-            filter=Q(
-                completions__completed_at__gte=start_of_month,
                 completions__completed_at__lte=today
             )),
         streak_days=Subquery(
@@ -260,7 +254,6 @@ def get_habit_analytics(habits):
             'completions_count': habit.completions_count,
             'possible_completions': habit.get_total_possible_completions(),
             'week_count': habit.week_count,
-            'month_count': habit.month_count,
             'streak_days': habit.streak_days or 0
         })
 
@@ -296,7 +289,6 @@ def get_habit_analytics(habits):
             total_completions * 100 / total_possible if total_possible > 0 else 0.0, 1
         ),
         'this_week_completions': sum(h['week_count'] for h in habits_data),
-        'this_month_completions': sum(h['month_count'] for h in habits_data),
         'category_stats': category_stats,
         'best_streak': max((h['streak_days'] for h in habits_data), default=0),
         'habits': habits

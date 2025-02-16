@@ -176,26 +176,6 @@ class TestSocialIntegrations(TestCase):
             reverse('social:dashboard', kwargs={'username': self.user1.username})
         )
         self.assertEqual(response.context['habit_analytics']['this_week_completions'], 0)
-        self.assertEqual(response.context['habit_analytics']['this_month_completions'], 0)
-
-    def test_analytics_with_edge_dates(self):
-        # Test that analytics handle edge dates correctly
-        habit = Habit.objects.create(
-            user=self.user1,
-            name="Test Habit",
-            frequency="daily",
-            created_at=self.mock_now.return_value
-        )
-        # Create a completion at the start of the month
-        HabitCompletion.objects.create(
-            habit=habit,
-            completed_at=timezone.localtime(timezone.now()).date().replace(day=1),
-        )
-
-        response = self.client.get(
-            reverse('social:dashboard', kwargs={'username': self.user1.username})
-        )
-        self.assertEqual(response.context['habit_analytics']['this_month_completions'], 1)
 
     def test_completion_rate_calculation(self):
         # Test that completion rates are calculated correctly

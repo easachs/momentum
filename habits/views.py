@@ -31,51 +31,55 @@ class HabitListView(LoginRequiredMixin, ListView):
     context_object_name = 'habits'
 
     def get_queryset(self):
+        queryset = Habit.objects.filter(user=self.request.user)
+
+        # Apply filters
+        category = self.request.GET.get('category')
+        frequency = self.request.GET.get('frequency')
+
+        if category:
+            queryset = queryset.filter(category=category)
+        if frequency:
+            queryset = queryset.filter(frequency=frequency)
+
+        return self._annotate_habits(queryset)
+
+    def _annotate_habits(self, queryset):
         today = timezone.localtime(timezone.now()).date()
         start_of_week = today - timedelta(days=today.weekday())
-        start_of_month = today.replace(day=1)
 
-        return (Habit.objects.filter(user=self.request.user)
-            .select_related('user')
-            .annotate(
-                completed_today=Count('completions',
-                    filter=Q(completions__completed_at=Cast(Value(today), output_field=models.DateField()))),
-                completed_this_week=Count('completions',
-                    filter=Q(completions__completed_at__gte=Cast(Value(start_of_week),
-                                                                 output_field=models.DateField()))),
-                month_count=Count('completions',
-                    filter=Q(completions__completed_at__gte=Cast(Value(start_of_month),
-                                                                 output_field=models.DateField()))),
-                total_completions=Count('completions'),
-                # Add annotations for notifications
-                needs_completion_daily=Case(
-                    When(frequency='daily', completed_today=0, then=Value(1)),
-                    default=Value(0),
-                    output_field=models.IntegerField(),
-                ),
-                needs_completion_weekly=Case(
-                    When(frequency='weekly', completed_this_week=0, then=Value(1)),
-                    default=Value(0),
-                    output_field=models.IntegerField(),
-                )
-            ).prefetch_related(
-                'completions'  # Single prefetch for all completions we need
-            ))
+        return queryset.select_related('user').annotate(
+            completed_today=Count('completions', 
+                filter=Q(completions__completed_at=today)),
+            completed_this_week=Count('completions',
+                filter=Q(completions__completed_at__gte=start_of_week)),
+            needs_completion_daily=Case(
+                When(frequency='daily', completed_today=0, then=Value(1)),
+                default=Value(0),
+                output_field=models.IntegerField(),
+            ),
+            needs_completion_weekly=Case(
+                When(frequency='weekly', completed_this_week=0, then=Value(1)),
+                default=Value(0),
+                output_field=models.IntegerField(),
+            )
+        ).prefetch_related('completions')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['viewed_user'] = self.request.user
-
         analytics_service = HabitAnalyticsService(self.request.user)
-        view_mode = self.request.GET.get('view', 'frequency')
-        selected_category = self.request.GET.get('category')
+        analytics_service.request = self.request
 
         context.update(
             analytics_service.get_list_view_data(
-                view_mode=view_mode,
-                selected_category=selected_category
+                selected_category=self.request.GET.get('category', '')
             )
         )
+
+        context.update({
+            'current_category': self.request.GET.get('category', ''),
+            'current_frequency': self.request.GET.get('frequency', '')
+        })
 
         return context
 
@@ -109,7 +113,7 @@ class HabitCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
     def get_success_url(self):
-        return reverse('habits:habit_detail', kwargs={'pk': self.object.pk})
+        return reverse('habits:habit_list')
 
 class HabitUpdateView(LoginRequiredMixin, UpdateView):
     model = Habit
@@ -127,7 +131,7 @@ class HabitDeleteView(LoginRequiredMixin, DeleteView):
     template_name = "habits/habit_confirm_delete.html"
 
     def get_success_url(self):
-        return reverse('social:dashboard', kwargs={'username': self.request.user.username})
+        return reverse('habits:habit_list')
 
     def get_queryset(self):
         return Habit.objects.filter(user=self.request.user)

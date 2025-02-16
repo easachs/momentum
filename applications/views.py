@@ -10,28 +10,33 @@ from .forms import ApplicationForm, ContactForm
 
 class ApplicationListView(LoginRequiredMixin, ListView):
     model = Application
-    template_name = 'applications/application_list.html'
-    context_object_name = 'applications'
+    template_name = "applications/application_list.html"
+    context_object_name = "applications"
 
     def get_queryset(self):
         queryset = Application.objects.filter(user=self.request.user)
-        status = self.request.GET.get('status')
-        if status and status != 'all':
+
+        # Apply status filter
+        status = self.request.GET.get("status")
+        if status and status != "all":
             queryset = queryset.filter(status=status)
 
-        # Always sort by due date, with nulls last
-        queryset = queryset.order_by(
-            models.F('due').asc(nulls_last=True),
-            '-created_at'
-        )
-
-        return queryset
+        # Sort by due date (nulls last), then by creation date
+        return queryset.order_by(models.F("due").asc(nulls_last=True), "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['status_choices'] = Application.STATUS_CHOICES
-        context['contact_form'] = ContactForm()
-        context['contacts'] = Contact.objects.filter(user=self.request.user)
+
+        # Get ALL unique statuses regardless of current filter
+        context["status_choices"] = (
+            Application.objects.filter(user=self.request.user)
+            .values_list("status", flat=True)
+            .distinct()
+        )
+
+        # Add contacts
+        context["contacts"] = Contact.objects.filter(user=self.request.user)
+
         return context
 
 class ApplicationDetailView(DetailView):
@@ -45,8 +50,9 @@ class ApplicationDetailView(DetailView):
 
 class ApplicationCreateView(LoginRequiredMixin, CreateView):
     model = Application
-    template_name = 'applications/application_form.html'
     form_class = ApplicationForm
+    template_name = 'applications/application_form.html'
+    success_url = reverse_lazy('applications:application_list')
 
     def form_valid(self, form):
         form.instance.user = self.request.user
@@ -56,13 +62,10 @@ class ApplicationCreateView(LoginRequiredMixin, CreateView):
         badge_service.check_application_badges()
         return response
 
-    def get_success_url(self):
-        return reverse('applications:application_detail', kwargs={'pk': self.object.pk})
-
 class ApplicationUpdateView(LoginRequiredMixin, UpdateView):
     model = Application
-    template_name = 'applications/application_form.html'
     form_class = ApplicationForm
+    template_name = 'applications/application_form.html'
 
     def get_queryset(self):
         return Application.objects.filter(user=self.request.user)
@@ -110,10 +113,12 @@ class ContactUpdateView(LoginRequiredMixin, UpdateView):
     model = Contact
     form_class = ContactForm
     template_name = 'applications/contact_form.html'
-    success_url = reverse_lazy('applications:application_list')
 
     def get_queryset(self):
         return Contact.objects.filter(user=self.request.user)
+    
+    def get_success_url(self):
+        return reverse('applications:contact_detail', kwargs={'pk': self.object.pk})
 
 class ContactDeleteView(LoginRequiredMixin, DeleteView):
     model = Contact

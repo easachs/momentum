@@ -5,10 +5,8 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.db import transaction
 from django.db.utils import IntegrityError
-from django.urls import reverse
 from django.test import TestCase
 from habits.models import Habit, HabitCompletion
-
 
 @pytest.mark.django_db
 class TestHabitModel(TestCase):
@@ -102,13 +100,6 @@ class TestHabitModel(TestCase):
         habit = Habit.objects.create(user=user, name="Exercise", frequency="daily")
         after = timezone.now()
         assert before <= habit.created_at <= after
-
-    def test_habit_str_representation(self):
-        habit = Habit.objects.create(
-            name="Test Habit " + timezone.now().strftime("%Y%m%d%H%M%S"), user=self.user
-        )
-        expected_url = reverse("habits:habit_detail", kwargs={"pk": habit.pk})
-        self.assertEqual(habit.get_absolute_url(), expected_url)
 
     def test_habit_blank_description_allowed(self):
         user = get_user_model().objects.create(email="test@example.com")

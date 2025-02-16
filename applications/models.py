@@ -90,17 +90,14 @@ class Application(models.Model):
         """Get application analytics for dashboard"""
         now = timezone.now()
         week_ago = now - timedelta(days=7)
-        month_ago = now - timedelta(days=30)
 
         total = cls.objects.filter(user=user).count()  # Count ALL applications
         week = cls.objects.filter(user=user, created_at__gte=week_ago).count()
-        month = cls.objects.filter(user=user, created_at__gte=month_ago).count()
         offers = cls.objects.filter(user=user, status='offered').count()
 
         return {
             'total': total,
             'week': week,
-            'month': month,
             'offers': offers
         }
 

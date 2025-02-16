@@ -8,4 +8,4 @@ register = template.Library()
 def markdown_filter(value):
     if value:
         return mark_safe(markdown.markdown(value))
-    return '' 
+    return ''
