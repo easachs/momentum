@@ -67,7 +67,7 @@ class DashboardView(LoginRequiredMixin, DetailView):
                         "-updated_at"
                     )[:5],
                     "latest_summary": AIHabitSummary.objects.filter(user=viewed_user).first(),
-                    "application_analytics": Application.get_analytics(viewed_user),
+                    "application_analytics": viewed_user.applications.summary(),
                 }
             )
 

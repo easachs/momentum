@@ -1,0 +1,23 @@
+{# One row in the application list. Expects `application`. #}
+{% load ui %}
+<li class="bg-white p-4 rounded-lg shadow flex justify-between gap-4">
+    <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <a href="{{ application.get_absolute_url }}" class="link text-lg font-semibold truncate max-w-md">{{ application.title }}</a>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {% include 'applications/partials/status_colors.html' with status=application.status %}">
+                {{ application.get_status_display }}
+            </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
+            <span class="text-gray-600 truncate max-w-[200px]">{{ application.company }}</span>
+            {% if application.is_due_soon %}
+                <span class="text-sm text-red-600 font-medium">due {{ application.due|date:"M j" }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="flex gap-2">
+        <a href="{% url 'applications:application_update' application.pk %}" aria-label="Edit" class="text-gray-400 hover:text-blue-600">{% icon "pencil" %}</a>
+        <a href="{% url 'applications:application_delete' application.pk %}" aria-label="Delete" class="text-gray-400 hover:text-red-600">{% icon "trash" %}</a>
+    </div>
+</li>

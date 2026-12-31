@@ -1,35 +1,48 @@
-{% extends 'base.html' %}
-{% load widget_tweaks %}
+{% extends "base.html" %}
 
 {% block content %}
 <div class="py-8">
     <h1 class="text-2xl font-semibold mb-6">Applications</h1>
 
     {% if applications %}
-        <div class="grid gap-4">
+        <ul class="grid gap-4">
             {% for application in applications %}
-                {% include 'applications/partials/list/application_item.html' with application=application %}
+                {% include "applications/partials/application_item.html" %}
             {% endfor %}
-            {% include 'applications/partials/list/filters.html' with status_choices=status_choices %}
-        </div>
+        </ul>
     {% else %}
         <p class="text-gray-600 text-center py-8">No applications yet.</p>
     {% endif %}
 
-    <h1 class="text-2xl font-semibold mb-6">Contacts</h1>
-    {% if contacts %}
-        <div class="mt-8">
-            <h2 class="text-lg font-semibold mb-4">Contacts</h2>
-            <div class="grid gap-4">
-                {% for contact in contacts %}
-                    {% include 'applications/partials/list/contact_item.html' with contact=contact %}
-                {% endfor %}
+    {% if status_choices %}
+        <nav aria-label="Filter by status" class="mt-8">
+            <p class="text-gray-600">Filter by Status</p>
+            <div class="flex flex-wrap gap-2 mt-2">
+                {% with current=request.GET.status|default:"all" %}
+                    <a href="?status=all" class="filter-pill {% if current == 'all' %}filter-pill-active{% endif %}">All</a>
+                    {% for value, label in status_choices %}
+                        <a href="?status={{ value }}"
+                           class="filter-pill {% if current == value %}{% include 'applications/partials/status_colors.html' with status=value %}{% endif %}">
+                            {{ label }}
+                        </a>
+                    {% endfor %}
+                {% endwith %}
             </div>
-        </div>
+        </nav>
+    {% endif %}
+
+    <h2 class="text-2xl font-semibold mt-12 mb-6">Contacts</h2>
+
+    {% if contacts %}
+        <ul class="grid gap-4">
+            {% for contact in contacts %}
+                {% include "applications/partials/contact_item.html" %}
+            {% endfor %}
+        </ul>
     {% else %}
         <p class="text-gray-600 text-center py-8">No contacts yet.</p>
     {% endif %}
 
-    {% include 'social/partials/dashboard/action_buttons.html' with app='apps' %}
+    {% include "components/action_buttons.html" with app="applications" %}
 </div>
 {% endblock %}
