@@ -5,6 +5,8 @@ DJANGO_SETTINGS_MODULE = "momentum.settings_test"
 python_files = ["test_*.py"]
 # Four workers, each with its own test database. Use `-n 0` when dropping into a debugger.
 addopts = "-n 4"
+# django-widget-tweaks calls re.split() the old way. Nothing for us to fix.
+filterwarnings = ["ignore:'maxsplit' is passed as positional argument:DeprecationWarning"]
 
 [tool.coverage.run]
 source = ["applications", "books", "core", "habits", "nutrition", "social"]

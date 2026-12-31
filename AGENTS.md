@@ -107,8 +107,9 @@ pasting an SVG, and the `btn`/`card`/`link` classes in `theme/static_src/src/sty
 string of utilities. Tailwind only ships class names it can find as complete literals, so never build one
 (`bg-{{ color }}-100`). Class names living in Python must be in a file listed in `tailwind.config.js`.
 
-**Comments.** Every module, class and non-obvious function has a docstring that says why it exists or what
-would surprise you. Don't narrate what the next line plainly does. In templates use `{# one line #}` or
+**Comments.** A docstring says why something exists or what would surprise you. Every module with logic in it
+starts with one; boilerplate (`admin.py`, `apps.py`, `forms.py`, `urls.py`) and anything whose name says it
+all can go without. Don't narrate what the next line plainly does. In templates use `{# one line #}` or
 `{% comment %}` (after `{% extends %}`), which are stripped, not `<!-- ... -->`, which reaches the browser.
 
 **Keep it simple.** Three similar lines beat a premature abstraction. Delete dead code; git remembers it.
