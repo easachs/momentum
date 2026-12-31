@@ -34,19 +34,19 @@
             <tbody class="divide-y divide-gray-200">
                 {% for food in foods %}
                     <tr>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ food.date }}</td>
-                        <td class="px-6 py-4"><a href="{{ food.get_absolute_url }}" class="link">{{ food.name }}</a></td>
-                        <td class="px-6 py-4">{{ food.calories }}</td>
-                        <td class="px-6 py-4">{{ food.protein }}g</td>
-                        <td class="px-6 py-4">{{ food.carbs }}g</td>
-                        <td class="px-6 py-4 space-x-2">
+                        <td class="table-value whitespace-nowrap">{{ food.date }}</td>
+                        <td class="table-value"><a href="{{ food.get_absolute_url }}" class="link">{{ food.name }}</a></td>
+                        <td class="table-value">{{ food.calories }}</td>
+                        <td class="table-value">{{ food.protein }}g</td>
+                        <td class="table-value">{{ food.carbs }}g</td>
+                        <td class="table-value space-x-2">
                             <a href="{% url 'nutrition:food_update' food.pk %}" class="link">Edit</a>
                             <a href="{% url 'nutrition:food_delete' food.pk %}" class="text-red-600 hover:text-red-900">Delete</a>
                         </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="6" class="px-6 py-4 text-center text-gray-500">No food entries yet. Start by adding one!</td>
+                        <td colspan="6" class="table-value text-center text-gray-500">No food entries yet. Start by adding one!</td>
                     </tr>
                 {% endfor %}
             </tbody>

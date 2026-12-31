@@ -43,18 +43,18 @@
             <tbody class="divide-y divide-gray-200">
                 {% for book in books %}
                     <tr>
-                        <td class="px-6 py-4"><a href="{{ book.get_absolute_url }}" class="link">{{ book.title }}</a></td>
-                        <td class="px-6 py-4">{{ book.author|default:"-" }}</td>
-                        <td class="px-6 py-4">{{ book.get_status_display }}</td>
-                        <td class="px-6 py-4">{{ book.rating|default:"-" }}</td>
-                        <td class="px-6 py-4 space-x-2">
+                        <td class="table-value"><a href="{{ book.get_absolute_url }}" class="link">{{ book.title }}</a></td>
+                        <td class="table-value">{{ book.author|default:"-" }}</td>
+                        <td class="table-value">{{ book.get_status_display }}</td>
+                        <td class="table-value">{{ book.rating|default:"-" }}</td>
+                        <td class="table-value space-x-2">
                             <a href="{% url 'books:book_update' book.pk %}" class="link">Edit</a>
                             <a href="{% url 'books:book_delete' book.pk %}" class="text-red-600 hover:text-red-900">Delete</a>
                         </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="5" class="px-6 py-4 text-center text-gray-500">No books found. Start by adding one!</td>
+                        <td colspan="5" class="table-value text-center text-gray-500">No books found. Start by adding one!</td>
                     </tr>
                 {% endfor %}
             </tbody>

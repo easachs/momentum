@@ -31,26 +31,27 @@
             <tbody class="divide-y divide-gray-200 whitespace-nowrap text-sm text-gray-900">
                 {% for row in rows %}
                     <tr {% if row.member == user %}class="bg-blue-50"{% endif %}>
-                        <td class="px-4 sm:px-6 py-4 font-medium">
+                        <td class="table-value font-medium">
                             {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
                         </td>
-                        <td class="px-4 sm:px-6 py-4">
+                        <td class="table-value">
                             <a href="{% url 'social:dashboard' row.member.username %}" class="link">{{ row.member.username }}</a>
                         </td>
-                        <td class="px-4 sm:px-6 py-4">
-                            <ul class="flex space-x-2">
+                        <td class="table-value">
+                            {# Three to a row on phones, so that the scores stay in view. #}
+                            <div class="grid w-max grid-cols-3 gap-2 sm:flex">
                                 {% for trophy, badge in row.trophies %}
-                                    <li title="{{ badge.label }}" class="w-8 h-8 rounded-full flex items-center justify-center {{ trophy.background }} {{ trophy.text }}">
+                                    <span role="img" aria-label="{{ badge.label }}" title="{{ badge.label }}"
+                                          class="w-8 h-8 rounded-full flex items-center justify-center {{ trophy.background }} {{ trophy.text }}">
                                         {% icon trophy.icon "h-5 w-5" %}
-                                        <span class="sr-only">{{ badge.label }}</span>
-                                    </li>
+                                    </span>
                                 {% endfor %}
-                            </ul>
+                            </div>
                         </td>
-                        <td class="px-4 sm:px-6 py-4">{{ row.trophies|length }}</td>
-                        <td class="px-4 sm:px-6 py-4">{{ row.completion_rate }}%</td>
-                        <td class="px-4 sm:px-6 py-4">{{ row.total_habits }}</td>
-                        <td class="px-4 sm:px-6 py-4">{{ row.best_streak }}</td>
+                        <td class="table-value">{{ row.trophies|length }}</td>
+                        <td class="table-value">{{ row.completion_rate }}%</td>
+                        <td class="table-value">{{ row.total_habits }}</td>
+                        <td class="table-value">{{ row.best_streak }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

@@ -36,5 +36,7 @@
     }
     .filter-pill-active { @apply bg-blue-100 text-blue-800; }
 
-    .table-heading { @apply px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500; }
+    /* Tables: class="table-heading" on a <th>, "table-value" on a <td> */
+    .table-heading { @apply px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 sm:px-6; }
+    .table-value { @apply px-4 py-4 sm:px-6; }
 }

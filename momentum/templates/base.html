@@ -16,9 +16,9 @@
     <nav class="bg-white shadow-lg">
         <div class="container mx-auto px-4">
             <div class="flex justify-between items-center py-4 flex-wrap">
-                <div class="flex items-center gap-6">
+                <div class="flex items-center gap-3 sm:gap-6">
                     {# The root page forwards you to your dashboard, or to the login page. #}
-                    <a href="{% url 'root' %}">
+                    <a href="{% url 'root' %}" class="flex-shrink-0">
                         <img src="{% static 'images/momentum.png' %}" alt="Momentum" class="h-8 w-auto">
                     </a>
                     {% if user.is_authenticated %}
