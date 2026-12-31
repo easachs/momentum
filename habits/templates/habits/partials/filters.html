@@ -1,0 +1,30 @@
+{# Links that filter the habit list. {% querystring %} changes one filter and keeps the other. #}
+<div class="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+    {% if category_choices %}
+        <nav aria-label="Filter by category" class="text-center sm:text-left">
+            <p class="text-gray-600">Filter by Category</p>
+            <div class="flex flex-wrap gap-2 mt-2 justify-center sm:justify-start">
+                <a href="{% querystring category=None %}" class="filter-pill {% if not request.GET.category %}filter-pill-active{% endif %}">All</a>
+                {% for value, label in category_choices %}
+                    <a href="{% querystring category=value %}" aria-label="{{ label }}" class="filter-pill {% if request.GET.category == value %}filter-pill-active{% endif %}">
+                        {% include "habits/partials/category_icon.html" with category=value %}
+                        <span class="hidden sm:inline">{{ label }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        </nav>
+    {% endif %}
+
+    {# With only one frequency in use there is nothing to choose between. #}
+    {% if frequency_choices|length > 1 %}
+        <nav aria-label="Filter by frequency" class="text-center sm:text-right">
+            <p class="text-gray-600">Filter by Frequency</p>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <a href="{% querystring frequency=None %}" class="filter-pill {% if not request.GET.frequency %}filter-pill-active{% endif %}">All</a>
+                {% for value, label in frequency_choices %}
+                    <a href="{% querystring frequency=value %}" class="filter-pill {% if request.GET.frequency == value %}filter-pill-active{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </nav>
+    {% endif %}
+</div>

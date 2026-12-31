@@ -1,101 +1,66 @@
-from django.shortcuts import redirect
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, FormView, View
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
-from django.db.models import Sum
+"""The food log, which doubles as the page for logging your weight."""
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+from django.urls import reverse_lazy
 from django.utils import timezone
-from .models import Food, Weight
+from django.views.decorators.http import require_POST
+
+from core.views import (
+    OwnedCreateView,
+    OwnedDeleteView,
+    OwnedDetailView,
+    OwnedListView,
+    OwnedUpdateView,
+)
+
 from .forms import FoodForm, WeightForm
+from .models import Food
 
-# Create your views here.
 
-class FoodListView(LoginRequiredMixin, ListView):
+class FoodListView(OwnedListView):
     model = Food
-    template_name = 'nutrition/food_list.html'
-    context_object_name = 'foods'
-
-    def get_queryset(self):
-        return Food.objects.filter(user=self.request.user)
+    context_object_name = "foods"
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        today = timezone.localtime(timezone.now()).date()
-
-        # Get today's foods
-        todays_foods = Food.objects.filter(
-            user=self.request.user,
-            date=today
+        return super().get_context_data(
+            weight_form=WeightForm(initial={"date": timezone.localdate()}),
+            latest_weight=self.request.user.weights.first(),
+            **kwargs,
         )
 
-        # Calculate daily totals
-        context['daily_totals'] = {
-            'calories': todays_foods.aggregate(Sum('calories'))['calories__sum'] or 0,
-            'protein': todays_foods.aggregate(Sum('protein'))['protein__sum'] or 0,
-            'carbs': todays_foods.aggregate(Sum('carbs'))['carbs__sum'] or 0,
-        }
 
-        context['weight_form'] = WeightForm(initial={'date': today})
-        context['latest_weight'] = Weight.objects.filter(
-            user=self.request.user
-        ).first()
-
-        return context
-
-class FoodDetailView(LoginRequiredMixin, DetailView):
+class FoodDetailView(OwnedDetailView):
     model = Food
-    template_name = 'nutrition/food_detail.html'
 
-    def get_queryset(self):
-        return Food.objects.filter(user=self.request.user)
 
-class FoodCreateView(LoginRequiredMixin, CreateView):
+class FoodCreateView(OwnedCreateView):
     model = Food
     form_class = FoodForm
-    template_name = 'nutrition/food_form.html'
+    success_url = reverse_lazy("nutrition:food_list")
 
-    def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
 
-class FoodUpdateView(LoginRequiredMixin, UpdateView):
+class FoodUpdateView(OwnedUpdateView):
     model = Food
     form_class = FoodForm
-    template_name = 'nutrition/food_form.html'
 
-    def get_queryset(self):
-        return Food.objects.filter(user=self.request.user)
 
-class FoodDeleteView(LoginRequiredMixin, DeleteView):
+class FoodDeleteView(OwnedDeleteView):
     model = Food
-    template_name = 'nutrition/food_confirm_delete.html'
-    success_url = reverse_lazy('nutrition:food_list')
+    success_url = reverse_lazy("nutrition:food_list")
 
-    def get_queryset(self):
-        return Food.objects.filter(user=self.request.user)
 
-class WeightCreateView(LoginRequiredMixin, View):
-    def post(self, request):
-        date = request.POST.get('date')
-        weight = request.POST.get('weight')
-
-        try:
-            # Try to get existing weight entry for this date
-            existing_weight = Weight.objects.get(
-                user=request.user,
-                date=date
-            )
-            # Update existing weight
-            existing_weight.weight = weight
-            existing_weight.save(update_fields=['weight', 'updated_at'])
-            messages.success(request, "Weight updated successfully.")
-        except Weight.DoesNotExist:
-            # Create new weight entry
-            Weight.objects.create(
-                user=request.user,
-                date=date,
-                weight=weight
-            )
-            messages.success(request, "Weight logged successfully.")
-
-        return redirect('nutrition:food_list')
+@require_POST
+@login_required
+def log_weight(request):
+    """Record a weigh-in, replacing any earlier one for the same day."""
+    form = WeightForm(request.POST)
+    if form.is_valid():
+        _, created = request.user.weights.update_or_create(
+            date=form.cleaned_data["date"], defaults={"weight": form.cleaned_data["weight"]}
+        )
+        messages.success(request, f"Weight {'logged' if created else 'updated'} successfully.")
+    else:
+        messages.error(request, "Please enter a valid date and weight.")
+    return redirect("nutrition:food_list")

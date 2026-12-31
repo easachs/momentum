@@ -1,59 +1,43 @@
-{% load static tailwind_tags socialaccount %}
+{# The page shell every other template extends: <head>, navigation and flash messages. #}
+{% load static tailwind_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <title>{% block title %}Momentum{% endblock %}</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <!-- Favicon -->
     <link rel="icon" type="image/png" href="{% static 'images/momentum.png' %}">
-    <!-- Add Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     {% tailwind_css %}
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        /* Tooltip styles */
-        .group:hover .group-hover\:block {
-            display: block;
-        }
-    </style>
 </head>
-<body class="bg-gray-50 leading-normal tracking-normal">
+<body>
     <nav class="bg-white shadow-lg">
         <div class="container mx-auto px-4">
             <div class="flex justify-between items-center py-4 flex-wrap">
-                {% if user.is_authenticated %}
-                    <div class="flex items-center gap-6">
-                        <a href="{% url 'social:dashboard' username=user.username %}" class="flex items-center gap-2">
-                            <img src="{% static 'images/momentum.png' %}" alt="Momentum" class="h-8 w-auto">
-                        </a>
-                        <a href="{% url 'habits:habit_list' %}" class="text-blue-600 hover:text-blue-800">Habits</a>
-                        <a href="{% url 'applications:application_list' %}" class="text-blue-600 hover:text-blue-800">Applications</a>
-                        <a href="{% url 'nutrition:food_list' %}" class="text-blue-600 hover:text-blue-800">Nutrition</a>
-                        <a href="{% url 'books:book_list' %}" class="text-blue-600 hover:text-blue-800">Books</a>
-                    </div>
-                {% else %}
-                    <a href="{% url 'root' %}" class="flex items-center gap-2">
+                <div class="flex items-center gap-3 sm:gap-6">
+                    {# The root page forwards you to your dashboard, or to the login page. #}
+                    <a href="{% url 'root' %}" class="flex-shrink-0">
                         <img src="{% static 'images/momentum.png' %}" alt="Momentum" class="h-8 w-auto">
                     </a>
-                {% endif %}
-                <div class="space-x-4 flex items-center">
                     {% if user.is_authenticated %}
-                        <a href="{% url 'account_logout' %}" class="text-blue-600 hover:text-blue-800">Logout</a>
-                    {% else %}
-                        <a href="{% url 'account_login' %}" class="text-blue-600 hover:text-blue-800">Login</a>
+                        <a href="{% url 'habits:habit_list' %}" class="link">Habits</a>
+                        <a href="{% url 'applications:application_list' %}" class="link">Applications</a>
+                        <a href="{% url 'nutrition:food_list' %}" class="link">Nutrition</a>
+                        <a href="{% url 'books:book_list' %}" class="link">Books</a>
                     {% endif %}
                 </div>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'account_logout' %}" class="link">Logout</a>
+                {% else %}
+                    <a href="{% url 'account_login' %}" class="link">Login</a>
+                {% endif %}
             </div>
         </div>
     </nav>
 
-    <div class="container mx-auto px-4">
+    <main class="container mx-auto px-4">
         {% if messages %}
             <div class="mt-4">
                 {% for message in messages %}
@@ -65,6 +49,8 @@
         {% endif %}
 
         {% block content %}{% endblock %}
-    </div>
+    </main>
+
+    {% block scripts %}{% endblock %}
 </body>
 </html>

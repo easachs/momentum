@@ -1,0 +1,14 @@
+{# One row in the habit list. Expects `habit`. A streak of 5 or more earns a gold border. #}
+{% with streak=habit.current_streak %}
+<li class="bg-white p-4 rounded-lg shadow flex items-center justify-between gap-4 {% if streak >= 5 %}border-2 border-yellow-500{% endif %}">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+            {% include "habits/partials/category_icon.html" with category=habit.category %}
+            <a href="{{ habit.get_absolute_url }}" class="link truncate text-xl font-bold">{{ habit.name }}</a>
+        </div>
+        <span class="text-sm text-gray-600">Streak: {{ streak }} {{ habit.period_name }}{{ streak|pluralize }}</span>
+    </div>
+
+    {% include "habits/partials/toggle_button.html" with done=habit.is_completed icon_name="check" label="Done "|add:habit.current_period_label %}
+</li>
+{% endwith %}

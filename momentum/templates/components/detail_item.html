@@ -1,0 +1,5 @@
+{# One label and value inside a <dl>. Expects `label` and `value`; `suffix` is optional ("/5", "g"). #}
+<div>
+    <dt class="text-sm font-medium text-gray-500">{{ label }}</dt>
+    <dd class="mt-1 text-lg">{% if value is None or value == "" %}-{% else %}{{ value }}{{ suffix }}{% endif %}</dd>
+</div>

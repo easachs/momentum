@@ -1,49 +1,37 @@
-"""
-URL configuration for momentum project.
+"""Top-level routes (the project's `config/routes.rb`).
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Each app defines its own routes and is mounted here under a prefix. To see every route, visit any
+unknown URL with DEBUG on: the 404 page lists them.
 """
 
+from allauth.account.decorators import secure_admin_login
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
-from django.shortcuts import redirect
-from django.conf import settings
-from allauth.socialaccount.providers.google.views import oauth2_login, oauth2_callback
-from habits.views import root_redirect
 
-# Redirect admin login to Google OAuth
-admin.site.login = lambda request, **kwargs: redirect('google_oauth2_login')
+from core.views import home
+
+# The admin's own login page asks for a password, which nobody here has. Send people through Google
+# instead. They still need `is_staff` to get in.
+admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
-    # Add the root URL pattern
-    path('', root_redirect, name='root'),
-
-    # Direct Google OAuth URLs
-    path('accounts/google/login/', oauth2_login, name='google_oauth2_login'),
-    path('accounts/google/login/callback/', oauth2_callback, name='google_oauth2_callback'),
-    path('accounts/', include('allauth.urls')),
-    path('admin/', admin.site.urls),
-    path('apps/', include('applications.urls')),
-    path('books/', include('books.urls')),
-    path('habits/', include('habits.urls')),
-    path('nutrition/', include('nutrition.urls')),
-    path('', include('social.urls')),
-    path("__reload__/", include("django_browser_reload.urls")),
+    path("", home, name="root"),
+    path("accounts/", include("allauth.urls")),
+    path("admin/", admin.site.urls),
+    path("apps/", include("applications.urls")),
+    path("books/", include("books.urls")),
+    path("habits/", include("habits.urls")),
+    path("nutrition/", include("nutrition.urls")),
 ]
 
 if settings.DEBUG:
-    import debug_toolbar
-    urlpatterns = [
-        path('__debug__/', include(debug_toolbar.urls)),
-    ] + urlpatterns
+    from debug_toolbar.toolbar import debug_toolbar_urls
+
+    urlpatterns += [
+        *debug_toolbar_urls(),
+        path("__reload__/", include("django_browser_reload.urls")),
+    ]
+
+# Must stay last: it contains /<username>/, which matches any single-segment path.
+urlpatterns += [path("", include("social.urls"))]

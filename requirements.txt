@@ -1,28 +1,19 @@
-# Core
-Django==5.1.5
-python-dotenv==1.0.0
-setuptools==75.8.0
-honcho==1.1.0
-pytz==2024.1
+# Runtime dependencies. For development install requirements-dev.txt, which includes these.
+# "~=5.2.0" allows patch releases only; "~=65.23" allows minor releases too.
+
+# Framework
+Django~=5.2.0                          # 5.2 is an LTS release, supported until April 2028
+psycopg2-binary~=2.9                   # Postgres driver (the `pg` gem)
+python-dotenv~=1.0                     # loads .env into the environment (dotenv-rails)
 
 # Authentication
-django-allauth==0.61.1
+django-allauth[socialaccount]~=65.23   # Google sign-in (Devise + OmniAuth)
 
 # Frontend
-django-widget-tweaks==1.5.0
-django-tailwind==3.8.0
-django-browser-reload==1.17.0
+django-tailwind~=3.8.0                 # runs the Tailwind build; 4.x targets Tailwind v4
+django-widget-tweaks~=1.5              # lets templates add CSS classes to form fields
 
-# Development
-django-extensions==3.2.3
-
-# API
-openai>=1.3.0
-
-# Markdown
-markdown>=3.5.0
-
-# Testing
-pytest-cov==4.1.0
-pytest-django==4.9.0
-freezegun==1.2.2
+# AI insights
+openai~=1.60
+Markdown~=3.7                          # renders the model's reply...
+nh3~=0.3                               # ...and strips anything unsafe from the resulting HTML

@@ -1,66 +1,24 @@
-{% load markdown.filters %}
-
-<div class="bg-white rounded-lg shadow p-6 mb-6">
+{# The newest AI summary, with a button to make another. Expects `latest_summary`, which may be None. #}
+{# The button is brought to life by static/social/ai_insights.js. #}
+{% load ui %}
+<section class="card mb-6">
     <h2 class="text-lg font-semibold mb-4">AI Insights</h2>
-    
-    <div id="ai-summary-container" class="bg-gray-50 rounded-lg p-4 mb-4">
+
+    <div id="ai-summary" class="bg-gray-50 rounded-lg p-4" aria-live="polite">
         {% if latest_summary %}
-            <div class="prose max-w-none text-sm sm:text-base">
-                {{ latest_summary.content|markdown }}
-            </div>
-            <p class="text-sm text-gray-500 mt-2">
-                Generated {{ latest_summary.created_at|timesince }} ago
-            </p>
+            <div class="prose max-w-none text-sm sm:text-base">{{ latest_summary.content|markdown }}</div>
+            <p class="text-sm text-gray-500 mt-2">Generated {{ latest_summary.created_at|timesince }} ago</p>
         {% else %}
             <p class="text-gray-600">No AI summary generated yet.</p>
         {% endif %}
     </div>
-    
-    {% if user == viewed_user %}
-        <div class="text-center">
-            <button id="generate-summary" 
-                    class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors inline-block">
+
+    {% if is_own_dashboard %}
+        <div class="text-center mt-4">
+            <button id="generate-summary" class="btn btn-blue"
+                    data-url="{% url 'habits:generate_ai_summary' %}" data-csrf-token="{{ csrf_token }}">
                 Get Insights
             </button>
         </div>
     {% endif %}
-</div>
-
-{% block extra_js %}
-<script>
-document.getElementById('generate-summary')?.addEventListener('click', async function() {
-    this.disabled = true;
-    this.textContent = 'Generating...';
-    
-    try {
-        const response = await fetch(
-            "{% url 'habits:generate_ai_summary' %}",
-            {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': '{{ csrf_token }}'
-                }
-            }
-        );
-        
-        const data = await response.json();
-        
-        const container = document.getElementById('ai-summary-container');
-        container.innerHTML = `
-            <div class="prose max-w-none">
-                ${data.content}
-            </div>
-            <p class="text-sm text-gray-500 mt-2">
-                Generated just now
-            </p>
-        `;
-    } catch (error) {
-        console.error("Error:", error);
-        alert('Error generating summary. Please try again.');
-    } finally {
-        this.disabled = false;
-        this.textContent = 'Generate New Summary';
-    }
-});
-</script>
-{% endblock %} 
+</section>

@@ -1,0 +1,14 @@
+{# One row in the contact list. Expects `contact`. #}
+{% load ui %}
+<li class="bg-white p-4 sm:p-6 rounded-lg shadow-sm hover:shadow transition-shadow flex items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <a href="{{ contact.get_absolute_url }}" class="link font-semibold">{{ contact.name }}</a>
+        <span class="text-sm text-gray-600">{{ contact.get_role_display }}</span>
+        {% if contact.company %}<span class="text-sm text-gray-600">{{ contact.company }}</span>{% endif %}
+    </div>
+
+    <div class="flex gap-3">
+        <a href="{% url 'applications:contact_update' contact.pk %}" aria-label="Edit" class="text-gray-400 hover:text-blue-600">{% icon "pencil" %}</a>
+        <a href="{% url 'applications:contact_delete' contact.pk %}" aria-label="Delete" class="text-gray-400 hover:text-red-600">{% icon "trash" %}</a>
+    </div>
+</li>

@@ -1,0 +1,16 @@
+{# The trophy shelf. Expects `trophies` from trophy_shelf() in social/badges.py, which defines them all. #}
+{% load ui %}
+<section class="card mb-6">
+    <h2 class="text-lg font-semibold mb-4">{{ whose }} Achievements</h2>
+
+    <ul class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8">
+        {% for trophy, badge in trophies %}
+            <li class="text-center {% if badge %}{{ trophy.text }}{% else %}text-gray-400{% endif %}">
+                <span class="inline-flex p-3 rounded-full {% if badge %}{{ trophy.background }}{% else %}bg-gray-100{% endif %}">
+                    {% icon trophy.icon "h-8 w-8" %}
+                </span>
+                <p class="mt-2 font-medium">{% if badge %}{{ badge.label }}{% else %}{{ trophy.label }}{% endif %}</p>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

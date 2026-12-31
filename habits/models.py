@@ -1,225 +1,186 @@
-from datetime import timedelta
-from django.db import models
-from django.core.validators import MinLengthValidator
-from django.urls import reverse
-from django.contrib.auth import get_user_model
-from django.utils import timezone
-from django.conf import settings
+"""Habits, the days they were completed, and saved AI insights.
 
-# Models in Django are similar to ActiveRecord models in Rails
-# They inherit from models.Model instead of ApplicationRecord
+The idea to grasp first is the *period*. A daily habit is meant to be done once per day and a weekly
+habit once per week (Monday to Sunday), so a day or a week is that habit's period. Streaks,
+completion rates and "is it done?" are all answered by looking at which periods contain a
+completion. That is why hardly anything below needs to ask whether a habit is daily or weekly.
+
+The calculations run in Python over `self.completions.all()`. When showing several habits, fetch
+them with `.prefetch_related("completions")` so that this costs one query in total rather than one
+per habit.
+"""
+
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.validators import MinLengthValidator
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+
+
+def percentage(completed, possible):
+    """`completed` out of `possible`, as a percentage with one decimal."""
+    return round(completed * 100 / possible, 1) if possible else 0.0
+
 
 class Habit(models.Model):
-    # Enum-like choices - Similar to Rails enum but defined explicitly
-    # In Rails this might be: enum category: { health: 0, productivity: 1, learning: 2 }
-    CATEGORY_CHOICES = [
-        ("health", "Health"),
-        ("productivity", "Productivity"),
-        ("learning", "Learning"),
-    ]
+    """Something to do every day or every week."""
 
-    # ForeignKey is equivalent to belongs_to in Rails
-    # on_delete=models.CASCADE is like dependent: :destroy
-    # related_name='habits' creates the inverse has_many (like has_many :habits in User model)
+    class Frequency(models.TextChoices):
+        DAILY = "daily", "Daily"
+        WEEKLY = "weekly", "Weekly"
+
+    class Category(models.TextChoices):
+        HEALTH = "health", "Health"
+        PRODUCTIVITY = "productivity", "Productivity"
+        LEARNING = "learning", "Learning"
+
     user = models.ForeignKey(
-        get_user_model(),
-        on_delete=models.CASCADE,
-        related_name='habits',
-        null=False,
-        blank=False
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="habits"
     )
-
-    # CharField is similar to t.string in Rails migrations
-    # validators are like Rails validations but defined at the field level
-    name = models.CharField(
-        max_length=100,
-        validators=[MinLengthValidator(3)]  # Rails: validates :name, length: { minimum: 3 }
-    )
-
-    # TextField is like t.text in Rails
-    # blank=True, null=True allows empty values (Rails: allows_nil: true)
+    name = models.CharField(max_length=100, validators=[MinLengthValidator(3)])
     description = models.TextField(blank=True, null=True)
-
-    # Choices field - another enum-like field
-    # In Rails: enum frequency: { daily: 0, weekly: 1 }
-    frequency = models.CharField(
-        max_length=10,
-        choices=[("daily", "Daily"), ("weekly", "Weekly")],
-        default="daily",
-    )
-
-    category = models.CharField(
-        max_length=20,
-        choices=CATEGORY_CHOICES,
-        default="health",
-    )
-
-    # auto_now_add is like t.timestamps in Rails (for created_at)
+    frequency = models.CharField(max_length=10, choices=Frequency, default=Frequency.DAILY)
+    category = models.CharField(max_length=20, choices=Category, default=Category.HEALTH)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        # Compound unique constraint - Rails: validates :name, uniqueness: { scope: :user_id }
-        unique_together = ['name', 'user']
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "name"],
+                name="unique_habit_name_per_user",
+                violation_error_message="You already have a habit with this name.",
+            )
+        ]
 
-    # String representation - like def to_s in Ruby
     def __str__(self):
         return self.name
 
-    # Similar to Rails' url helpers but more explicit
     def get_absolute_url(self):
-        return reverse('habits:habit_detail', kwargs={'pk': self.pk})
+        return reverse("habits:habit_detail", args=[self.pk])
 
-    # Instance methods - similar to Ruby instance methods
-    def is_completed_for_date(self, date=None):
-        if date is None:
-            date = timezone.localtime(timezone.now()).date()
+    # --- Periods ---------------------------------------------------------------------------------
 
-        if self.frequency == 'weekly':
-            # For weekly habits, check if completed any time this week
-            start_of_week = date - timedelta(days=date.weekday())
-            return self.completions.filter(
-                completed_at__gte=start_of_week,
-                completed_at__lte=date
-            ).exists()
-        else:
-            # For daily habits, check just this date
-            return self.completions.filter(completed_at=date).exists()
+    @property
+    def is_weekly(self):
+        return self.frequency == self.Frequency.WEEKLY
+
+    @property
+    def period_name(self):
+        return "week" if self.is_weekly else "day"
+
+    @property
+    def current_period_label(self):
+        return "this week" if self.is_weekly else "today"
+
+    @property
+    def period_length(self):
+        return timedelta(days=7) if self.is_weekly else timedelta(days=1)
+
+    def period_start(self, date):
+        """The first day of the period `date` is in: its Monday, or for a daily habit itself."""
+        return date - timedelta(days=date.weekday()) if self.is_weekly else date
+
+    def completed_periods(self):
+        """The set of periods with at least one completion, each identified by its first day."""
+        return {self.period_start(completion.completed_at) for completion in self.completions.all()}
+
+    # --- Checking off ----------------------------------------------------------------------------
+
+    def is_completed(self, date=None):
+        """Whether the habit is done for the day (or week) containing `date`, by default today."""
+        return self.period_start(date or timezone.localdate()) in self.completed_periods()
 
     def toggle_completion(self, date=None):
-        if date is None:
-            date = timezone.localtime(timezone.now()).date()
+        """Check the habit off, or undo that if it already was. Returns True if it is now done."""
+        date = date or timezone.localdate()
+        start = self.period_start(date)
+        end = start + self.period_length
+        in_period = self.completions.filter(completed_at__gte=start, completed_at__lt=end)
+        undone, _ = in_period.delete()
+        if undone:
+            return False
+        self.completions.get_or_create(completed_at=date)  # a double click must not be an error
+        return True
 
-        if self.frequency == 'weekly':
-            # For weekly habits, find any completion this week
-            start_of_week = date - timedelta(days=date.weekday())
-            completion = self.completions.filter(
-                completed_at__gte=start_of_week,
-                completed_at__lte=date
-            ).first()
-
-            if completion:
-                # If already completed this week, remove the completion
-                completion.delete()
-                return False
-            else:
-                # If not completed this week, create a completion
-                self.completions.create(completed_at=date)
-                return True
-        else:
-            # Handle daily habits as before
-            completion, created = self.completions.get_or_create(completed_at=date)
-            if not created:
-                completion.delete()
-            return created
+    # --- Statistics ------------------------------------------------------------------------------
 
     def current_streak(self):
-        # Complex business logic method
-        # Similar to how you'd write it in Ruby, but with Python syntax
-        today = timezone.localtime(timezone.now()).date()
+        """Consecutive completed periods up to and including the current one."""
+        completed = self.completed_periods()
+        period = self.period_start(timezone.localdate())
         streak = 0
-        date = today
-
-        if self.frequency == 'daily':
-            # While loop is similar to Ruby's while
-            while self.is_completed_for_date(date):
-                streak += 1
-                date -= timedelta(days=1)
-        else:  # weekly
-            current_week_start = today - timedelta(days=today.weekday())
-            week_start = current_week_start
-
-            while True:  # Ruby's loop do
-                week_end = week_start + timedelta(days=6)
-                if self.completions.filter(
-                    completed_at__gte=week_start,
-                    completed_at__lte=week_end
-                ).exists():
-                    streak += 1
-                    week_start -= timedelta(days=7)
-                else:
-                    break
-
+        while period in completed:
+            streak += 1
+            period -= self.period_length
         return streak
 
     def longest_streak(self):
-        """Calculate the longest streak of habit completions"""
-        completions = self.completions.order_by('completed_at').values_list('completed_at', flat=True)
-        if not completions:
-            return 0
-
-        longest = current = 1
-        if self.frequency == 'daily':
-            # No need to convert to dates since completed_at is already a date
-            dates = list(completions)  # Convert queryset to list
-            for i in range(1, len(dates)):
-                if (dates[i] - dates[i-1]).days == 1:
-                    current += 1
-                    longest = max(longest, current)
-                else:
-                    current = 1
-        else:  # weekly
-            # Group completions by week
-            week_completions = {}
-            for completion in completions:
-                # completion is already a date, so no need for .date()
-                week_start = completion - timedelta(days=completion.weekday())
-                week_completions[week_start] = True
-
-            # Sort weeks and count consecutive ones
-            weeks = sorted(week_completions.keys())
-            for i in range(1, len(weeks)):
-                if (weeks[i] - weeks[i-1]).days == 7:
-                    current += 1
-                    longest = max(longest, current)
-                else:
-                    current = 1
-
+        """The most consecutive periods ever completed."""
+        longest = current = 0
+        previous = None
+        for period in sorted(self.completed_periods()):
+            follows_on = previous is not None and period - previous == self.period_length
+            current = current + 1 if follows_on else 1
+            longest = max(longest, current)
+            previous = period
         return longest
 
-    def get_total_possible_completions(self):
-        """Calculate total possible completions since habit creation"""
-        today = timezone.localtime(timezone.now()).date()
-        created_at_date = self.created_at.date() if hasattr(self.created_at, 'date') else self.created_at
-        days_since_creation = (today - created_at_date).days + 1
+    def possible_count(self):
+        """How many periods there have been to complete, from the first one to the current one."""
+        first = self.period_start(timezone.localdate(self.created_at))
+        current = self.period_start(timezone.localdate())
+        return max(1, (current - first) // self.period_length + 1)
 
-        if self.frequency == 'daily':
-            return max(1, days_since_creation)
-        else:  # weekly
-            return max(1, (days_since_creation + 6) // 7)
+    def completed_count(self):
+        """How many of those were completed. Never more than `possible_count()`."""
+        first = self.period_start(timezone.localdate(self.created_at))
+        current = self.period_start(timezone.localdate())
+        return sum(first <= period <= current for period in self.completed_periods())
 
-    def get_current_week_completion(self):
-        """Return completion for current week if it exists"""
-        today = timezone.localtime(timezone.now()).date()
-        start_of_week = today - timedelta(days=today.weekday())
-        return self.completions.filter(
-            completed_at__gte=start_of_week,
-            completed_at__lte=today
-        ).first()
+    def completion_rate(self):
+        """Completed periods as a percentage of possible ones, with one decimal."""
+        return percentage(self.completed_count(), self.possible_count())
+
+    def completions_this_week(self):
+        """Days checked off since Monday."""
+        today = timezone.localdate()
+        monday = today - timedelta(days=today.weekday())
+        return sum(monday <= done.completed_at <= today for done in self.completions.all())
 
 
-# Join model - similar to a HABTM or has_many :through in Rails
 class HabitCompletion(models.Model):
-    # belongs_to :habit in Rails
-    habit = models.ForeignKey(
-        Habit,
-        on_delete=models.CASCADE,  # dependent: :destroy
-        related_name='completions'  # has_many :completions
-    )
+    """A day on which a habit was done. There is no row for a day it was not."""
+
+    habit = models.ForeignKey(Habit, on_delete=models.CASCADE, related_name="completions")
     completed_at = models.DateField()
 
     class Meta:
-        # This ensures database-level uniqueness
-        unique_together = ['habit', 'completed_at']
-        # Default ordering - Rails: default_scope { order(completed_at: :desc) }
-        ordering = ['-completed_at']
+        ordering = ["-completed_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["habit", "completed_at"], name="one_completion_per_habit_per_day"
+            )
+        ]
 
     def __str__(self):
         return f"{self.habit.name} completed on {self.completed_at}"
 
+
 class AIHabitSummary(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    """A Markdown pep talk written by a language model. The dashboard shows the newest one."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ai_summaries"
+    )
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
+        verbose_name_plural = "AI habit summaries"
+
+    def __str__(self):
+        return f"Insights for {self.user} on {timezone.localdate(self.created_at)}"

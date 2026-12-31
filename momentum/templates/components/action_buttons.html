@@ -1,0 +1,16 @@
+{# The row of buttons at the foot of a page. `app` ("habits" or "applications") adds its "New" buttons. #}
+<div class="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <div class="space-x-4">
+        {% if app == "habits" %}
+            <a href="{% url 'habits:habit_create' %}" class="btn btn-blue">New Habit</a>
+        {% elif app == "applications" %}
+            <a href="{% url 'applications:application_create' %}" class="btn btn-blue">New App</a>
+            <a href="{% url 'applications:contact_create' %}" class="btn btn-green">New Contact</a>
+        {% endif %}
+    </div>
+
+    <div class="space-x-4">
+        <a href="{% url 'social:friends_list' %}" class="btn btn-purple">Friends</a>
+        <a href="{% url 'social:leaderboard' %}" class="btn btn-yellow">Leaderboard</a>
+    </div>
+</div>

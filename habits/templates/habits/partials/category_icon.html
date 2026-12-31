@@ -1,0 +1,7 @@
+{# The icon for a habit `category`, in that category's colour. `size` is optional. #}
+{% load ui %}
+<span class="flex-shrink-0 {% if category == 'health' %}text-green-600{% elif category == 'learning' %}text-blue-600{% else %}text-purple-600{% endif %}">
+    {% with size=size|default:"h-5 w-5" %}
+        {% if category == "health" %}{% icon "heart" size %}{% elif category == "learning" %}{% icon "book" size %}{% else %}{% icon "clipboard" size %}{% endif %}
+    {% endwith %}
+</span>
