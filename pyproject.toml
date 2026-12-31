@@ -33,3 +33,6 @@ select = [
 ignore = [
     "DJ001",  # null=True on text fields. Changing it means rewriting existing rows for no visible gain.
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"core/icons.py" = ["E501"]  # SVG path data cannot be wrapped

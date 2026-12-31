@@ -5,8 +5,8 @@ Everything here exists to make the suite fast, self-contained and incapable of t
 
 import os
 
-# Set before importing the real settings so that tests run without a .env file, and so that a real
-# OpenAI key in .env can never be used by a test. (load_dotenv does not override existing variables.)
+# Set before importing the real settings (load_dotenv does not override existing variables), so that
+# tests run without a .env file and can never use a real OpenAI key found in one.
 os.environ["DJANGO_SECRET_KEY"] = "not-a-secret"
 os.environ["DEBUG"] = "False"
 os.environ["GOOGLE_CLIENT_ID"] = "test-client-id"

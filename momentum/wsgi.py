@@ -1,11 +1,4 @@
-"""
-WSGI config for momentum project.
-
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.1/howto/deployment/wsgi/
-"""
+"""Entry point for production web servers such as gunicorn: `gunicorn momentum.wsgi`."""
 
 import os
 

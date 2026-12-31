@@ -22,7 +22,6 @@ from .models import Habit
 from .services.ai.ai_service import AIHabitService
 from .services.analytics.analytics_service import HabitAnalyticsService
 from .services.habits.habit_service import HabitService
-from .services.navigation.navigation_service import NavigationService
 
 logger = logging.getLogger(__name__)
 
@@ -172,12 +171,6 @@ def toggle_habit_completion(request, pk):
     if referer:
         return redirect(referer)
     return redirect("habits:habit_detail", pk=pk)
-
-
-def root_redirect(request):
-    """Redirect root URL to either dashboard or login page"""
-    nav_service = NavigationService()
-    return redirect(nav_service.get_home_redirect_url(request.user))
 
 
 @login_required
