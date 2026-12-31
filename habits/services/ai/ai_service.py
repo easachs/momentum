@@ -1,16 +1,19 @@
-import os
 import logging
+import os
 from datetime import timedelta
-from openai import OpenAI
+
 from django.utils import timezone
-from habits.models import AIHabitSummary
+from openai import OpenAI
+
 from applications.models import Application
+from habits.models import AIHabitSummary
 
 logger = logging.getLogger(__name__)
 
+
 class AIHabitService:
     def __init__(self):
-        api_key = os.getenv('OPENAI_API_KEY')
+        api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
             raise ValueError("OpenAI API key not found in environment variables")
         self.client = OpenAI(api_key=api_key)
@@ -35,13 +38,10 @@ class AIHabitService:
                             "You are an encouraging AI assistant that helps users track their habits and job search progress. "
                             "Provide insights, encouragement, and suggestions in a friendly tone. "
                             "Format your response in markdown."
-                        )
+                        ),
                     },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ]
+                    {"role": "user", "content": prompt},
+                ],
             )
             return response.choices[0].message.content
 
@@ -52,12 +52,15 @@ class AIHabitService:
     def _gather_habit_stats(self, habits):
         today = timezone.localtime(timezone.now()).date()
 
-        return [{
-            'name': habit.name,
-            'frequency': habit.frequency,
-            'streak': habit.current_streak(),
-            'category': habit.category
-        } for habit in habits]
+        return [
+            {
+                "name": habit.name,
+                "frequency": habit.frequency,
+                "streak": habit.current_streak(),
+                "category": habit.category,
+            }
+            for habit in habits
+        ]
 
     def _gather_application_stats(self, user):
         """Get basic application statistics"""
@@ -66,8 +69,8 @@ class AIHabitService:
         applications = Application.objects.filter(user=user)
 
         return {
-            'total': applications.count(),
-            'active': applications.filter(status__in=['applied', 'interviewing']).count()
+            "total": applications.count(),
+            "active": applications.filter(status__in=["applied", "interviewing"]).count(),
         }
 
     def _build_prompt(self, username, habit_context, application_context):
@@ -78,7 +81,7 @@ class AIHabitService:
             prompt += f"  * Frequency: {habit['frequency']}\n"
             prompt += f"  * Current streak: {habit['streak']}\n"
 
-        if application_context['total'] > 0:
+        if application_context["total"] > 0:
             prompt += f"\nJob Search Status:\n"
             prompt += f"- Total Applications: {application_context['total']}\n"
             prompt += f"- Active Applications: {application_context['active']}\n"
@@ -98,17 +101,14 @@ class AIHabitService:
             # Generate the summary content
             summary_content = self.generate_habit_summary(user)
 
-            if summary_content.startswith('Error:'):
+            if summary_content.startswith("Error:"):
                 return None, summary_content
 
             # Create the summary object
-            summary = AIHabitSummary.objects.create(
-                user=user,
-                content=summary_content
-            )
+            summary = AIHabitSummary.objects.create(user=user, content=summary_content)
 
             return summary, None  # Return summary and no error
 
         except Exception as e:
             logger.error(f"Error in create_summary: {str(e)}")
-            return None, 'An unexpected error occurred'
+            return None, "An unexpected error occurred"

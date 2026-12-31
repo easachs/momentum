@@ -1,7 +1,9 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth import get_user_model
+
 from habits.models import Habit
+
 
 class TestLeaderboardView(TestCase):
     def setUp(self):

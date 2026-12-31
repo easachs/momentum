@@ -1,19 +1,21 @@
 from datetime import timedelta
-from django.test import TestCase
-from django.urls import reverse
+
 from django.contrib.auth import get_user_model
-from django.test.utils import CaptureQueriesContext
 from django.db import connection
+from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
+
 from habits.models import Habit, HabitCompletion
+
 
 class TestHabitListView(TestCase):
     """Tests for the Habit List View"""
 
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="testuser",
-            password="testpass123"
+            username="testuser", password="testpass123"
         )
         self.client.login(username="testuser", password="testpass123")
         created_at = timezone.localtime(timezone.now())
@@ -22,21 +24,21 @@ class TestHabitListView(TestCase):
             name="Health Habit",
             frequency="daily",
             category="health",
-            created_at=created_at
+            created_at=created_at,
         )
         self.habit2 = Habit.objects.create(
             user=self.user,
             name="Productivity Habit",
             frequency="daily",
             category="productivity",
-            created_at=created_at
+            created_at=created_at,
         )
         self.habit3 = Habit.objects.create(
             user=self.user,
             name="Learning Habit",
             frequency="daily",
             category="learning",
-            created_at=created_at
+            created_at=created_at,
         )
 
     def test_habit_list_view_requires_login(self):
@@ -78,9 +80,7 @@ class TestHabitListView(TestCase):
         self.assertContains(response, "bg-green-200 text-green-700")
 
     def test_habit_list_view_mode_switching(self):
-        response = self.client.get(
-            reverse('habits:habit_list') + '?view=category'
-        )
+        response = self.client.get(reverse("habits:habit_list") + "?view=category")
         self.assertEqual(response.status_code, 200)
 
     def test_habit_list_view_streak_calculation(self):
@@ -121,8 +121,9 @@ class TestHabitListView(TestCase):
                 name=f"Daily Health {i}",
                 category="health",
                 frequency="daily",
-                created_at=one_day_ago
-            ) for i in range(4)
+                created_at=one_day_ago,
+            )
+            for i in range(4)
         ]
 
         # Create weekly habit today instead of yesterday
@@ -158,7 +159,7 @@ class TestHabitListView(TestCase):
         # Get analytics through the view
         response = self.client.get(reverse("habits:habit_list"))
         analytics = response.context["habit_analytics"]
-        
+
         health_stats = next(
             stat for stat in analytics["category_stats"] if stat["category"] == "health"
         )
@@ -178,8 +179,7 @@ class TestHabitListView(TestCase):
 
         response = self.client.get(reverse("habits:habit_list"))
         category_stats = {
-            stat["category"]: stat
-            for stat in response.context["analytics"]["category_stats"]
+            stat["category"]: stat for stat in response.context["analytics"]["category_stats"]
         }
 
         # Check health category stats (now we have 4 health habits, one completed)
@@ -198,16 +198,10 @@ class TestHabitListView(TestCase):
         today = now.date()
 
         daily_habit = Habit.objects.create(
-            user=self.user, 
-            name="Daily Analytics Test", 
-            frequency="daily",
-            created_at=now
+            user=self.user, name="Daily Analytics Test", frequency="daily", created_at=now
         )
         weekly_habit = Habit.objects.create(
-            user=self.user, 
-            name="Weekly Analytics Test", 
-            frequency="weekly",
-            created_at=now
+            user=self.user, name="Weekly Analytics Test", frequency="weekly", created_at=now
         )
 
         # Complete both habits for today
@@ -241,8 +235,7 @@ class TestHabitListView(TestCase):
 
         response = self.client.get(reverse("habits:habit_list"))
         category_stats = {
-            stat["category"]: stat
-            for stat in response.context["analytics"]["category_stats"]
+            stat["category"]: stat for stat in response.context["analytics"]["category_stats"]
         }
 
         # Check each category's stats
@@ -251,20 +244,15 @@ class TestHabitListView(TestCase):
         self.assertEqual(category_stats["productivity"]["completed"], 0)
 
         # Check overall completion rate (2 out of 6 possible for daily habits)
-        self.assertAlmostEqual(
-            response.context["analytics"]["completion_rate"], 33.3, places=1
-        )
+        self.assertAlmostEqual(response.context["analytics"]["completion_rate"], 33.3, places=1)
 
     def test_habit_list_view_analytics_with_deleted_habits(self):
         """Test habit analytics handle deleted habits correctly"""
-        habit = Habit.objects.create(
-            user=self.user, name="To Delete Habit", frequency="daily"
-        )
+        habit = Habit.objects.create(user=self.user, name="To Delete Habit", frequency="daily")
 
         # Add some completions
         HabitCompletion.objects.create(
-            habit=habit,
-            completed_at=timezone.localtime(timezone.now()).date()
+            habit=habit, completed_at=timezone.localtime(timezone.now()).date()
         )
 
         # Get analytics before deletion

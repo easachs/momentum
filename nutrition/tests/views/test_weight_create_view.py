@@ -1,8 +1,10 @@
-from django.test import TestCase, Client
-from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
+
 from nutrition.models import Weight
+
 
 class WeightCreateViewTest(TestCase):
     def setUp(self):
@@ -15,15 +17,12 @@ class WeightCreateViewTest(TestCase):
 
     def test_weight_create_view(self):
         """Test creating a new weight entry"""
-        weight_data = {
-            "date": self.today,
-            "weight": 180
-        }
+        weight_data = {"date": self.today, "weight": 180}
         response = self.client.post(reverse("nutrition:weight_create"), weight_data)
-        
+
         # Should redirect back to food list
         self.assertRedirects(response, reverse("nutrition:food_list"))
-        
+
         # Verify weight was created
         self.assertEqual(Weight.objects.count(), 1)
         weight = Weight.objects.first()
@@ -33,25 +32,18 @@ class WeightCreateViewTest(TestCase):
     def test_weight_update_existing(self):
         """Test that adding a weight for an existing date updates it"""
         # Create initial weight
-        initial_weight = Weight.objects.create(
-            user=self.user,
-            date=self.today,
-            weight=180
-        )
-        
+        initial_weight = Weight.objects.create(user=self.user, date=self.today, weight=180)
+
         # Try to create another weight for same date
-        weight_data = {
-            "date": self.today,
-            "weight": 185
-        }
+        weight_data = {"date": self.today, "weight": 185}
         response = self.client.post(reverse("nutrition:weight_create"), weight_data)
-        
+
         # Should redirect back to food list
         self.assertRedirects(response, reverse("nutrition:food_list"))
-        
+
         # Should still be only one weight
         self.assertEqual(Weight.objects.count(), 1)
-        
+
         # Verify weight was updated
         updated_weight = Weight.objects.get(id=initial_weight.id)
         self.assertEqual(updated_weight.weight, 185)
@@ -59,10 +51,7 @@ class WeightCreateViewTest(TestCase):
     def test_unauthorized_weight_create(self):
         """Test that logged out users can't create weights"""
         self.client.logout()
-        weight_data = {
-            "date": self.today,
-            "weight": 180
-        }
+        weight_data = {"date": self.today, "weight": 180}
         response = self.client.post(reverse("nutrition:weight_create"), weight_data)
         self.assertEqual(response.status_code, 302)  # Redirects to login
         self.assertEqual(Weight.objects.count(), 0)

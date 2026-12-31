@@ -1,6 +1,7 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth import get_user_model
+
 
 class TestHabitIntegration(TestCase):
     def setUp(self):
@@ -11,6 +12,6 @@ class TestHabitIntegration(TestCase):
 
     def test_generate_ai_summary(self):
         # Test AI summary generation endpoint
-        response = self.client.post(reverse('habits:generate_ai_summary'))
+        response = self.client.post(reverse("habits:generate_ai_summary"))
         self.assertEqual(response.status_code, 200)
-        self.assertTrue('content' in response.json())
+        self.assertTrue("content" in response.json())

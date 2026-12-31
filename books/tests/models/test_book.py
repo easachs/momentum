@@ -1,14 +1,15 @@
-from django.test import TestCase
 from django.contrib.auth import get_user_model
-from django.utils import timezone
-from books.models import Book
 from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.utils import timezone
+
+from books.models import Book
+
 
 class BookModelTest(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="testuser",
-            password="testpass123"
+            username="testuser", password="testpass123"
         )
         self.book = Book.objects.create(
             user=self.user,
@@ -16,7 +17,7 @@ class BookModelTest(TestCase):
             author="Test Author",
             pages=200,
             genre="FIC",
-            status="TBR"
+            status="TBR",
         )
 
     def test_book_creation(self):
@@ -34,11 +35,7 @@ class BookModelTest(TestCase):
         self.assertEqual(str(self.book), expected)
 
     def test_optional_fields(self):
-        book = Book.objects.create(
-            user=self.user,
-            title="Minimal Book",
-            status="TBR"
-        )
+        book = Book.objects.create(user=self.user, title="Minimal Book", status="TBR")
         self.assertEqual(book.title, "Minimal Book")
         self.assertEqual(book.author, "")
         self.assertIsNone(book.pages)

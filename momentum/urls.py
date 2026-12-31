@@ -15,35 +15,36 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.contrib import admin
-from django.urls import include, path
-from django.shortcuts import redirect
+from allauth.socialaccount.providers.google.views import oauth2_callback, oauth2_login
 from django.conf import settings
-from allauth.socialaccount.providers.google.views import oauth2_login, oauth2_callback
+from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import include, path
+
 from habits.views import root_redirect
 
 # Redirect admin login to Google OAuth
-admin.site.login = lambda request, **kwargs: redirect('google_oauth2_login')
+admin.site.login = lambda request, **kwargs: redirect("google_oauth2_login")
 
 urlpatterns = [
     # Add the root URL pattern
-    path('', root_redirect, name='root'),
-
+    path("", root_redirect, name="root"),
     # Direct Google OAuth URLs
-    path('accounts/google/login/', oauth2_login, name='google_oauth2_login'),
-    path('accounts/google/login/callback/', oauth2_callback, name='google_oauth2_callback'),
-    path('accounts/', include('allauth.urls')),
-    path('admin/', admin.site.urls),
-    path('apps/', include('applications.urls')),
-    path('books/', include('books.urls')),
-    path('habits/', include('habits.urls')),
-    path('nutrition/', include('nutrition.urls')),
-    path('', include('social.urls')),
+    path("accounts/google/login/", oauth2_login, name="google_oauth2_login"),
+    path("accounts/google/login/callback/", oauth2_callback, name="google_oauth2_callback"),
+    path("accounts/", include("allauth.urls")),
+    path("admin/", admin.site.urls),
+    path("apps/", include("applications.urls")),
+    path("books/", include("books.urls")),
+    path("habits/", include("habits.urls")),
+    path("nutrition/", include("nutrition.urls")),
+    path("", include("social.urls")),
     path("__reload__/", include("django_browser_reload.urls")),
 ]
 
 if settings.DEBUG:
     import debug_toolbar
+
     urlpatterns = [
-        path('__debug__/', include(debug_toolbar.urls)),
+        path("__debug__/", include(debug_toolbar.urls)),
     ] + urlpatterns

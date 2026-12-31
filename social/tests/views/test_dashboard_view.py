@@ -1,13 +1,17 @@
 from datetime import timedelta
-from django.test import TestCase
-from django.urls import reverse
-from django.contrib.auth import get_user_model
-from django.utils import timezone
-from social.models import Friendship
-from habits.models import Habit, HabitCompletion
 from unittest import mock
+
+from django.contrib.auth import get_user_model
 from django.db import connection
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from django.utils import timezone
+
+from habits.models import Habit, HabitCompletion
+from social.models import Friendship
+
+
 class TestDashboardView(TestCase):
     # Tests for the Dashboard View
 
@@ -18,9 +22,7 @@ class TestDashboardView(TestCase):
         self.client.login(username="testuser", password="testpass123")
 
         # Set up timezone mock
-        fixed_date = timezone.datetime(2024, 1, 1).astimezone(
-            timezone.get_current_timezone()
-        )
+        fixed_date = timezone.datetime(2024, 1, 1).astimezone(timezone.get_current_timezone())
         self.patcher = mock.patch("django.utils.timezone.now")
         self.mock_now = self.patcher.start()
         self.mock_now.return_value = fixed_date
@@ -50,9 +52,7 @@ class TestDashboardView(TestCase):
             username="otheruser", password="testpass123"
         )
         # Create friendship to allow viewing
-        Friendship.objects.create(
-            sender=self.user, receiver=other_user, status="accepted"
-        )
+        Friendship.objects.create(sender=self.user, receiver=other_user, status="accepted")
         response = self.client.get(
             reverse("social:dashboard", kwargs={"username": other_user.username})
         )
@@ -62,16 +62,13 @@ class TestDashboardView(TestCase):
 
     def test_dashboard_analytics(self):
         # Test dashboard analytics calculation
-        habit = Habit.objects.create(
-            user=self.user, name="Analytics Test Habit", frequency="daily"
-        )
+        habit = Habit.objects.create(user=self.user, name="Analytics Test Habit", frequency="daily")
 
         # Create some completions
         for i in range(5):
             HabitCompletion.objects.create(
                 habit=habit,
-                completed_at=timezone.localtime(timezone.now()).date()
-                - timedelta(days=i),
+                completed_at=timezone.localtime(timezone.now()).date() - timedelta(days=i),
             )
 
         response = self.client.get(
@@ -84,9 +81,7 @@ class TestDashboardView(TestCase):
     def test_more_dashboard_analytics(self):
         # Test that dashboard habit analytics are calculated correctly
         # Set a fixed time for the entire test
-        test_now = timezone.datetime(2024, 1, 3, 12, 0).astimezone(
-            timezone.get_current_timezone()
-        )
+        test_now = timezone.datetime(2024, 1, 3, 12, 0).astimezone(timezone.get_current_timezone())
         self.mock_now.return_value = test_now
 
         one_day_ago = test_now - timedelta(days=1)
@@ -142,26 +137,21 @@ class TestDashboardView(TestCase):
 
         self.assertEqual(health_stats["total"], 9)  # Total possible
         self.assertEqual(health_stats["completed"], 6)  # Actual completions
-        self.assertAlmostEqual(
-            health_stats["percentage"], 66.7, places=1
-        )  # Completion rate
+        self.assertAlmostEqual(health_stats["percentage"], 66.7, places=1)  # Completion rate
 
     def test_habit_analytics_query_efficiency(self):
         # Test that get_habit_analytics uses efficient queries
         # Create some test habits with completions
         habits = []
         for i in range(3):
-            habit = Habit.objects.create(
-                user=self.user, name=f"Test Habit {i}", frequency="daily"
-            )
+            habit = Habit.objects.create(user=self.user, name=f"Test Habit {i}", frequency="daily")
             habits.append(habit)
 
             # Add some completions
             for j in range(5):  # 5 completions per habit
                 HabitCompletion.objects.create(
                     habit=habit,
-                    completed_at=timezone.localtime(timezone.now()).date()
-                    - timedelta(days=j),
+                    completed_at=timezone.localtime(timezone.now()).date() - timedelta(days=j),
                 )
 
         # Test query efficiency
@@ -187,9 +177,7 @@ class TestDashboardView(TestCase):
         today = timezone.localtime(timezone.now()).date()
         # Create completions for the last 5 days
         for i in range(5):
-            HabitCompletion.objects.create(
-                habit=habit, completed_at=today - timedelta(days=i)
-            )
+            HabitCompletion.objects.create(habit=habit, completed_at=today - timedelta(days=i))
 
         response = self.client.get(
             reverse("social:dashboard", kwargs={"username": self.user.username})

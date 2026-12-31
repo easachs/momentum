@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -32,8 +33,8 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 ALLOWED_HOSTS = []
 
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
-    'allauth.account.auth_backends.AuthenticationBackend'
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
 # Application definition
@@ -79,7 +80,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_browser_reload.middleware.BrowserReloadMiddleware"
+    "django_browser_reload.middleware.BrowserReloadMiddleware",
 ]
 
 ROOT_URLCONF = "momentum.urls"
@@ -149,27 +150,27 @@ AUTH_PASSWORD_VALIDATORS = [
 # Add these settings for django-allauth
 SITE_ID = 1  # Required for django-allauth
 
-LOGIN_REDIRECT_URL = '/'  # Where to send users after login
-LOGOUT_REDIRECT_URL = '/'  # Where to send users after logout
-LOGIN_URL = '/accounts/login/'
-ADMIN_LOGIN_URL = '/accounts/login/'  # Make admin use the same login
+LOGIN_REDIRECT_URL = "/"  # Where to send users after login
+LOGOUT_REDIRECT_URL = "/"  # Where to send users after logout
+LOGIN_URL = "/accounts/login/"
+ADMIN_LOGIN_URL = "/accounts/login/"  # Make admin use the same login
 
 # Email settings (for development)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # django-allauth settings
 ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_EMAIL_VERIFICATION = 'none'
-ACCOUNT_AUTHENTICATION_METHOD = 'email'
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_AUTHENTICATION_METHOD = "email"
 ACCOUNT_USERNAME_REQUIRED = False
 
 # Skip logout confirmation
 ACCOUNT_LOGOUT_ON_GET = True
 
 # Disable regular authentication
-ACCOUNT_ADAPTER = 'allauth.account.adapter.DefaultAccountAdapter'
-SOCIALACCOUNT_ADAPTER = 'momentum.adapters.GoogleOnlyAdapter'
-ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http'  # Change to 'https' in production
+ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"
+SOCIALACCOUNT_ADAPTER = "momentum.adapters.GoogleOnlyAdapter"
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http"  # Change to 'https' in production
 
 # Force social auth to use email
 SOCIALACCOUNT_AUTO_SIGNUP = True
@@ -177,24 +178,24 @@ SOCIALACCOUNT_EMAIL_REQUIRED = True
 
 # Force direct OAuth
 SOCIALACCOUNT_PROVIDERS = {
-    'google': {
-        'APP': {
-            'client_id': os.getenv('GOOGLE_CLIENT_ID'),
-            'secret': os.getenv('GOOGLE_CLIENT_SECRET'),
-            'key': ''
+    "google": {
+        "APP": {
+            "client_id": os.getenv("GOOGLE_CLIENT_ID"),
+            "secret": os.getenv("GOOGLE_CLIENT_SECRET"),
+            "key": "",
         },
-        'SCOPE': [
-            'profile',
-            'email',
+        "SCOPE": [
+            "profile",
+            "email",
         ],
-        'AUTH_PARAMS': {
-            'access_type': 'online',
-        }
+        "AUTH_PARAMS": {
+            "access_type": "online",
+        },
     }
 }
 
 # Add these settings
-ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http'  # Change to 'https' in production
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http"  # Change to 'https' in production
 SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_AUTO_SIGNUP = True
 
@@ -203,14 +204,14 @@ SOCIALACCOUNT_AUTO_SIGNUP = True
 
 LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'America/Denver'
+TIME_ZONE = "America/Denver"
 USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = '/static/'
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [
     BASE_DIR / "momentum" / "static",
@@ -222,25 +223,25 @@ STATICFILES_DIRS = [
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 if DEBUG:
-    SOCIALACCOUNT_PROVIDERS['google']['APP']['key'] = 'debug-key'
+    SOCIALACCOUNT_PROVIDERS["google"]["APP"]["key"] = "debug-key"
     # Log more details about auth
     LOGGING = {
-        'version': 1,
-        'disable_existing_loggers': False,
-        'handlers': {
-            'console': {
-                'class': 'logging.StreamHandler',
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {
+            "console": {
+                "class": "logging.StreamHandler",
             },
         },
-        'root': {
-            'handlers': ['console'],
-            'level': 'INFO',
+        "root": {
+            "handlers": ["console"],
+            "level": "INFO",
         },
-        'loggers': {
-            'habits': {
-                'handlers': ['console'],
-                'level': 'INFO',
-                'propagate': True,
+        "loggers": {
+            "habits": {
+                "handlers": ["console"],
+                "level": "INFO",
+                "propagate": True,
             },
         },
     }

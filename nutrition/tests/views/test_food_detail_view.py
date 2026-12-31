@@ -1,8 +1,10 @@
-from django.test import TestCase, Client
-from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
+
 from nutrition.models import Food
+
 
 class FoodDetailViewTest(TestCase):
     def setUp(self):
@@ -22,9 +24,7 @@ class FoodDetailViewTest(TestCase):
             protein=20,
             carbs=50,
         )
-        response = self.client.get(
-            reverse("nutrition:food_detail", kwargs={"pk": food.pk})
-        )
+        response = self.client.get(reverse("nutrition:food_detail", kwargs={"pk": food.pk}))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "nutrition/food_detail.html")
         self.assertEqual(response.context["food"], food)
@@ -44,7 +44,5 @@ class FoodDetailViewTest(TestCase):
             carbs=50,
         )
         # Try to access other user's food
-        response = self.client.get(
-            reverse("nutrition:food_detail", kwargs={"pk": food.pk})
-        )
+        response = self.client.get(reverse("nutrition:food_detail", kwargs={"pk": food.pk}))
         self.assertEqual(response.status_code, 404)

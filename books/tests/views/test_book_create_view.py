@@ -1,15 +1,16 @@
-from django.test import TestCase, Client
-from django.urls import reverse
 from django.contrib.auth import get_user_model
-from books.models import Book
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
+
+from books.models import Book
+
 
 class BookCreateViewTest(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = get_user_model().objects.create_user(
-            username="testuser",
-            password="testpass123"
+            username="testuser", password="testpass123"
         )
         self.client.login(username="testuser", password="testpass123")
 
@@ -19,7 +20,7 @@ class BookCreateViewTest(TestCase):
             "author": "New Author",
             "pages": 300,
             "genre": "FIC",
-            "status": "TBR"
+            "status": "TBR",
         }
         response = self.client.post(reverse("books:book_create"), book_data)
         self.assertEqual(Book.objects.count(), 1)
@@ -32,7 +33,7 @@ class BookCreateViewTest(TestCase):
         book_data = {
             "title": "Minimal Book",
             "status": "TBR",
-            "genre": "FIC"  # Add default genre since it's required
+            "genre": "FIC",  # Add default genre since it's required
         }
         response = self.client.post(reverse("books:book_create"), book_data)
         self.assertRedirects(response, reverse("books:book_list"))
@@ -44,10 +45,7 @@ class BookCreateViewTest(TestCase):
 
     def test_unauthorized_create(self):
         self.client.logout()
-        book_data = {
-            "title": "Test Book",
-            "status": "TBR"
-        }
+        book_data = {"title": "Test Book", "status": "TBR"}
         response = self.client.post(reverse("books:book_create"), book_data)
         self.assertEqual(response.status_code, 302)  # Redirects to login
         self.assertEqual(Book.objects.count(), 0)
@@ -57,7 +55,7 @@ class BookCreateViewTest(TestCase):
         book_data = {
             "title": "",  # Title is required
             "status": "TBR",
-            "genre": "FIC"
+            "genre": "FIC",
         }
         response = self.client.post(reverse("books:book_create"), book_data)
         self.assertEqual(response.status_code, 200)  # Returns to form
@@ -72,7 +70,7 @@ class BookCreateViewTest(TestCase):
             "status": "CMP",
             "genre": "FIC",  # Add required genre
             "date_started": today - timezone.timedelta(days=10),
-            "date_finished": today
+            "date_finished": today,
         }
         response = self.client.post(reverse("books:book_create"), book_data)
         self.assertRedirects(response, reverse("books:book_list"))

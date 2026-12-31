@@ -1,12 +1,15 @@
-from django.urls import reverse_lazy, reverse
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import models, IntegrityError
-from django.utils import timezone
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import IntegrityError, models
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+
 from social.services.badges.badge_service import BadgeService
-from .models import Application, Contact
+
 from .forms import ApplicationForm, ContactForm
+from .models import Application, Contact
+
 
 class ApplicationListView(LoginRequiredMixin, ListView):
     model = Application
@@ -39,20 +42,22 @@ class ApplicationListView(LoginRequiredMixin, ListView):
 
         return context
 
+
 class ApplicationDetailView(DetailView):
     model = Application
-    template_name = 'applications/application_detail.html'
+    template_name = "applications/application_detail.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["today"] = timezone.localtime(timezone.now()).date()
         return context
 
+
 class ApplicationCreateView(LoginRequiredMixin, CreateView):
     model = Application
     form_class = ApplicationForm
-    template_name = 'applications/application_form.html'
-    success_url = reverse_lazy('applications:application_list')
+    template_name = "applications/application_form.html"
+    success_url = reverse_lazy("applications:application_list")
 
     def form_valid(self, form):
         form.instance.user = self.request.user
@@ -62,10 +67,11 @@ class ApplicationCreateView(LoginRequiredMixin, CreateView):
         badge_service.check_application_badges()
         return response
 
+
 class ApplicationUpdateView(LoginRequiredMixin, UpdateView):
     model = Application
     form_class = ApplicationForm
-    template_name = 'applications/application_form.html'
+    template_name = "applications/application_form.html"
 
     def get_queryset(self):
         return Application.objects.filter(user=self.request.user)
@@ -78,21 +84,23 @@ class ApplicationUpdateView(LoginRequiredMixin, UpdateView):
         return response
 
     def get_success_url(self):
-        return reverse('applications:application_detail', kwargs={'pk': self.object.pk})
+        return reverse("applications:application_detail", kwargs={"pk": self.object.pk})
+
 
 class ApplicationDeleteView(LoginRequiredMixin, DeleteView):
     model = Application
-    template_name = 'applications/application_confirm_delete.html'
-    success_url = reverse_lazy('applications:application_list')
+    template_name = "applications/application_confirm_delete.html"
+    success_url = reverse_lazy("applications:application_list")
 
     def get_queryset(self):
         return Application.objects.filter(user=self.request.user)
 
+
 class ContactCreateView(LoginRequiredMixin, CreateView):
     model = Contact
     form_class = ContactForm
-    template_name = 'applications/contact_form.html'
-    success_url = reverse_lazy('applications:application_list')
+    template_name = "applications/contact_form.html"
+    success_url = reverse_lazy("applications:application_list")
 
     def form_valid(self, form):
         form.instance.user = self.request.user
@@ -103,39 +111,39 @@ class ContactCreateView(LoginRequiredMixin, CreateView):
             badge_service.check_contact_badges()
             return response
         except IntegrityError:
-            messages.error(
-                self.request,
-                "A contact with this email already exists."
-            )
+            messages.error(self.request, "A contact with this email already exists.")
             return self.form_invalid(form)
+
 
 class ContactUpdateView(LoginRequiredMixin, UpdateView):
     model = Contact
     form_class = ContactForm
-    template_name = 'applications/contact_form.html'
+    template_name = "applications/contact_form.html"
 
     def get_queryset(self):
         return Contact.objects.filter(user=self.request.user)
-    
+
     def get_success_url(self):
-        return reverse('applications:contact_detail', kwargs={'pk': self.object.pk})
+        return reverse("applications:contact_detail", kwargs={"pk": self.object.pk})
+
 
 class ContactDeleteView(LoginRequiredMixin, DeleteView):
     model = Contact
-    template_name = 'applications/contact_confirm_delete.html'
-    success_url = reverse_lazy('applications:application_list')
+    template_name = "applications/contact_confirm_delete.html"
+    success_url = reverse_lazy("applications:application_list")
 
     def get_queryset(self):
         return Contact.objects.filter(user=self.request.user)
 
+
 class ContactDetailView(LoginRequiredMixin, DetailView):
     model = Contact
-    template_name = 'applications/contact_detail.html'
+    template_name = "applications/contact_detail.html"
 
     def get_queryset(self):
         return Contact.objects.filter(user=self.request.user)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['today'] = timezone.localtime(timezone.now()).date()
+        context["today"] = timezone.localtime(timezone.now()).date()
         return context

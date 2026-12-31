@@ -1,12 +1,15 @@
 from datetime import timedelta
+
 import pytest
-from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
-from django.utils import timezone
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.utils import IntegrityError
 from django.test import TestCase
+from django.utils import timezone
+
 from habits.models import Habit, HabitCompletion
+
 
 @pytest.mark.django_db
 class TestHabitModel(TestCase):
@@ -103,9 +106,7 @@ class TestHabitModel(TestCase):
 
     def test_habit_blank_description_allowed(self):
         user = get_user_model().objects.create(email="test@example.com")
-        habit = Habit.objects.create(
-            user=user, name="Exercise", description="", frequency="daily"
-        )
+        habit = Habit.objects.create(user=user, name="Exercise", description="", frequency="daily")
         habit.full_clean()  # Should not raise ValidationError
 
     def test_habit_null_description_allowed(self):
@@ -144,9 +145,7 @@ class TestHabitModel(TestCase):
 
         # Create two completions in the current week
         HabitCompletion.objects.create(habit=habit, completed_at=start_of_week)
-        HabitCompletion.objects.create(
-            habit=habit, completed_at=start_of_week + timedelta(days=1)
-        )
+        HabitCompletion.objects.create(habit=habit, completed_at=start_of_week + timedelta(days=1))
 
         # Test the completions directly
         week_completions = HabitCompletion.objects.filter(
@@ -182,9 +181,7 @@ class TestHabitModel(TestCase):
 
         # Create some completions
         habit.toggle_completion()
-        habit.toggle_completion(
-            timezone.localtime(timezone.now()).date() - timedelta(days=1)
-        )
+        habit.toggle_completion(timezone.localtime(timezone.now()).date() - timedelta(days=1))
         assert habit.completions.count() == 2
 
         # Delete habit should delete completions

@@ -1,21 +1,19 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth import get_user_model
+
 from habits.models import Habit
+
 
 class TestHabitUpdateView(TestCase):
     # Tests for the Habit Update View
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="testuser",
-            password="testpass123"
+            username="testuser", password="testpass123"
         )
         self.client.login(username="testuser", password="testpass123")
         self.habit = Habit.objects.create(
-            user=self.user,
-            name="Test Habit",
-            frequency="daily",
-            category="health"
+            user=self.user, name="Test Habit", frequency="daily", category="health"
         )
 
     def test_habit_update_view(self):
@@ -64,7 +62,5 @@ class TestHabitUpdateView(TestCase):
     def test_get_method_requires_login(self):
         """Test that GET requests require login"""
         self.client.logout()
-        response = self.client.get(
-            reverse('habits:habit_update', kwargs={'pk': self.habit.pk})
-        )
+        response = self.client.get(reverse("habits:habit_update", kwargs={"pk": self.habit.pk}))
         self.assertEqual(response.status_code, 302)  # Redirects to login

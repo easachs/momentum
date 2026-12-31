@@ -1,12 +1,11 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
 from django.urls import reverse
+
 
 class Food(models.Model):
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='foods'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="foods"
     )
     date = models.DateField()
     name = models.CharField(max_length=200)
@@ -17,19 +16,18 @@ class Food(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-date', '-created_at']
+        ordering = ["-date", "-created_at"]
         indexes = [
-            models.Index(fields=['user', 'date']),
+            models.Index(fields=["user", "date"]),
         ]
 
     def __str__(self):
         return f"{self.name} ({self.date})"
 
+
 class Weight(models.Model):
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='weights'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weights"
     )
     date = models.DateField(unique=True)
     weight = models.IntegerField()
@@ -37,9 +35,9 @@ class Weight(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-date']
+        ordering = ["-date"]
         indexes = [
-            models.Index(fields=['user', 'date']),
+            models.Index(fields=["user", "date"]),
         ]
 
     def __str__(self):

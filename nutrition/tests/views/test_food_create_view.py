@@ -1,8 +1,10 @@
-from django.test import TestCase, Client
-from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
+
 from nutrition.models import Food
+
 
 class FoodCreateViewTest(TestCase):
     def setUp(self):

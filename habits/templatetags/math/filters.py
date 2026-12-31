@@ -2,6 +2,7 @@ from django import template
 
 register = template.Library()
 
+
 @register.filter
 def multiply(value, arg):
     """
@@ -9,6 +10,7 @@ def multiply(value, arg):
     Similar to Rails: helper_method :multiply
     """
     return float(value) * float(arg)
+
 
 @register.filter
 def divide(value, arg):
@@ -21,6 +23,7 @@ def divide(value, arg):
     except (ValueError, ZeroDivisionError):
         return 0
 
+
 @register.filter
 def percentage(value, total):
     try:
@@ -30,9 +33,10 @@ def percentage(value, total):
     except (ValueError, ZeroDivisionError):
         return 0
 
+
 @register.filter
 def filter_by_category(habits, category):
     # Handle both QuerySet and list inputs
-    if hasattr(habits, 'filter'):
+    if hasattr(habits, "filter"):
         return habits.filter(category=category)
-    return [habit for habit in habits if getattr(habit, 'category', '') == category]
+    return [habit for habit in habits if getattr(habit, "category", "") == category]

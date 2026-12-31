@@ -1,8 +1,11 @@
 from datetime import date
-from django.test import TestCase, Client
-from django.urls import reverse
+
 from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
+
 from applications.models import Application
+
 
 class TestApplicationListView(TestCase):
     def setUp(self):
@@ -33,9 +36,7 @@ class TestApplicationListView(TestCase):
         )
 
         # Test filtering by status
-        response = self.client.get(
-            reverse("applications:application_list") + "?status=wishlist"
-        )
+        response = self.client.get(reverse("applications:application_list") + "?status=wishlist")
         self.assertEqual(len(response.context["applications"]), 1)
         self.assertContains(response, "Company A")
         self.assertNotContains(response, "Test Company")
@@ -73,9 +74,7 @@ class TestApplicationListView(TestCase):
         )
 
         # Test status filtering
-        response = self.client.get(
-            reverse("applications:application_list") + "?status=wishlist"
-        )
+        response = self.client.get(reverse("applications:application_list") + "?status=wishlist")
         self.assertEqual(len(response.context["applications"]), 1)
         self.assertContains(response, "Company A")
 
@@ -115,6 +114,4 @@ class TestApplicationListView(TestCase):
         response = self.client.get(f"{reverse('applications:application_list')}?sort=due")
         apps = list(response.context["applications"])
         self.assertEqual(len(apps), 3)
-        self.assertTrue(
-            all(apps[i].due <= apps[i + 1].due for i in range(len(apps) - 1))
-        )
+        self.assertTrue(all(apps[i].due <= apps[i + 1].due for i in range(len(apps) - 1)))

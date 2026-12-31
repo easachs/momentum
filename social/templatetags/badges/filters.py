@@ -1,8 +1,10 @@
 from django import template
-from social.models import Badge
 from django.db.models import Q
 
+from social.models import Badge
+
 register = template.Library()
+
 
 @register.filter
 def get_user_badges(user):
