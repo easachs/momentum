@@ -1,0 +1,11 @@
+{# Accept and Decline. Expects `friendship`, a pending request sent to the signed-in user. #}
+<div class="flex space-x-2">
+    <form method="post" action="{% url 'social:handle_friend_request' friendship.pk 'accept' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-green">Accept</button>
+    </form>
+    <form method="post" action="{% url 'social:handle_friend_request' friendship.pk 'decline' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-red">Decline</button>
+    </form>
+</div>

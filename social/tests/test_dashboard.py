@@ -9,7 +9,8 @@ from freezegun import freeze_time
 
 from applications.tests.factories import ApplicationFactory
 from habits.tests.factories import AIHabitSummaryFactory, HabitFactory
-from social.models import Friendship
+
+from .factories import FriendshipFactory
 
 NOW = timezone.make_aware(datetime(2025, 1, 15, 12))  # a Wednesday
 
@@ -36,7 +37,7 @@ class TestPrivacy:
     @pytest.mark.parametrize("status", [None, "pending", "declined"])
     def test_hidden_from_everybody_who_is_not_a_friend(self, auth_client, user, other_user, status):
         if status:
-            Friendship.objects.create(sender=user, receiver=other_user, status=status)
+            FriendshipFactory(sender=user, receiver=other_user, status=status)
         response = auth_client.get(dashboard_url(other_user))
         assert "Analytics" not in response.content.decode()
         # Not merely hidden by the template: the data is never fetched.
@@ -45,7 +46,7 @@ class TestPrivacy:
     @pytest.mark.parametrize("they_asked", [True, False])
     def test_shown_to_friends(self, auth_client, user, other_user, they_asked):
         sender, receiver = (other_user, user) if they_asked else (user, other_user)
-        Friendship.objects.create(sender=sender, receiver=receiver, status="accepted")
+        FriendshipFactory(sender=sender, receiver=receiver, status="accepted")
         html = page(auth_client, other_user)
         # (An apostrophe is escaped in HTML.)
         assert "blair&#x27;s Habit Analytics" in html

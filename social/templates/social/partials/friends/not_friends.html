@@ -1,0 +1,12 @@
+{# What somebody who is not a friend sees instead of a dashboard. `friendship` may be None. #}
+<div class="mb-8 text-center">
+    {% if friendship.status == "pending" %}
+        <p>Friend request pending</p>
+    {% else %}
+        <p class="mb-4">You need to be friends with {{ viewed_user.username }} to see their habits.</p>
+        <form method="post" action="{% url 'social:send_friend_request' viewed_user.username %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-blue">Add Friend</button>
+        </form>
+    {% endif %}
+</div>

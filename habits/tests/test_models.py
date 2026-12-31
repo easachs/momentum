@@ -1,7 +1,7 @@
 """Streaks and completion rates.
 
-"Today" is Wednesday 15 January 2025 throughout, so this week began on Monday the 13th (2 days ago) and
-last week was the 6th to the 12th (9 to 3 days ago).
+"Today" is Wednesday 15 January 2025 throughout, so this week began on Monday the 13th (2 days ago)
+and last week was the 6th to the 12th (9 to 3 days ago).
 """
 
 from datetime import date, datetime, timedelta

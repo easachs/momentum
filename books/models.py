@@ -56,6 +56,6 @@ class Book(TimestampedModel):
         return reverse("books:book_detail", args=[self.pk])
 
     def clean(self):
-        """Checks that involve more than one field. Forms run this along with the validators above."""
+        """Checks across fields. Forms run this along with the validators above."""
         if self.date_started and self.date_finished and self.date_finished < self.date_started:
             raise ValidationError({"date_finished": "Finish date cannot be before start date"})

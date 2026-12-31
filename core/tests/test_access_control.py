@@ -1,7 +1,7 @@
 """Who may see what, checked for every page that shows a user's data.
 
-When you add a route, add it here. This file exists because one detail page forgot its login check and
-was readable by anybody on the internet.
+When you add a route, add it here. This file exists because one detail page forgot its login check
+and was readable by anybody on the internet.
 """
 
 import pytest
@@ -43,6 +43,8 @@ PAGE_ROUTES = [
     "habits:habit_create",
     "nutrition:food_list",
     "nutrition:food_create",
+    "social:friends_list",
+    "social:leaderboard",
 ]
 
 LOGIN_URL = "/accounts/login/"
@@ -88,11 +90,19 @@ def test_lists_show_only_your_own_records(auth_client, other_user):
         assert "Secret" not in auth_client.get(reverse(route)).content.decode()
 
 
-@pytest.mark.parametrize("app", ["applications", "books", "habits", "nutrition"])
+@pytest.mark.parametrize("app", ["applications", "books", "habits", "nutrition", "social"])
 def test_every_route_is_covered(app):
     """Fails when a route is added without being listed above."""
-    # These act on whoever is signed in, so there is no other person's record to reach.
-    exempt = {"nutrition:weight_create", "habits:generate_ai_summary"}
+    exempt = {
+        # These act on whoever is signed in, so there is no other person's record to reach.
+        "nutrition:weight_create",
+        "habits:generate_ai_summary",
+        # Seen or changed by two people, so they have rules of their own. See social/tests/.
+        "social:dashboard",
+        "social:send_friend_request",
+        "social:handle_friend_request",
+        "social:unfriend",
+    }
     _, resolver = get_resolver().namespace_dict[app]
     routes = {f"{app}:{name}" for name in resolver.reverse_dict if isinstance(name, str)}
     covered = {route for _, route, _ in RECORD_ROUTES} | set(PAGE_ROUTES)

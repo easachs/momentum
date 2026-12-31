@@ -1,7 +1,7 @@
 """Statistics over a group of habits, used by the dashboard and the leaderboard.
 
-Statistics about a single habit are methods on `Habit`. These functions add them up. Pass habits that
-were fetched with `.prefetch_related("completions")`.
+Statistics about a single habit are methods on `Habit`. These functions add them up. Pass habits
+that were fetched with `.prefetch_related("completions")`.
 """
 
 from .models import Habit, percentage

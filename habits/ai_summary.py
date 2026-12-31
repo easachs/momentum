@@ -1,4 +1,4 @@
-"""Asks OpenAI for a short, encouraging summary of how somebody's habits and job search are going."""
+"""Asks OpenAI to comment on somebody's progress, for "AI Insights" on the dashboard."""
 
 import logging
 

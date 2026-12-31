@@ -1,12 +1,13 @@
 """Habits, the days they were completed, and saved AI insights.
 
 The idea to grasp first is the *period*. A daily habit is meant to be done once per day and a weekly
-habit once per week (Monday to Sunday), so a day or a week is that habit's period. Streaks, completion
-rates and "is it done?" are all answered by looking at which periods contain a completion. That is why
-hardly anything below needs to ask whether a habit is daily or weekly.
+habit once per week (Monday to Sunday), so a day or a week is that habit's period. Streaks,
+completion rates and "is it done?" are all answered by looking at which periods contain a
+completion. That is why hardly anything below needs to ask whether a habit is daily or weekly.
 
-The calculations run in Python over `self.completions.all()`. When showing several habits, fetch them
-with `.prefetch_related("completions")` so that this costs one query in total rather than one per habit.
+The calculations run in Python over `self.completions.all()`. When showing several habits, fetch
+them with `.prefetch_related("completions")` so that this costs one query in total rather than one
+per habit.
 """
 
 from datetime import timedelta
@@ -79,7 +80,7 @@ class Habit(models.Model):
         return timedelta(days=7) if self.is_weekly else timedelta(days=1)
 
     def period_start(self, date):
-        """The first day of the period containing `date`: that Monday, or for a daily habit itself."""
+        """The first day of the period `date` is in: its Monday, or for a daily habit itself."""
         return date - timedelta(days=date.weekday()) if self.is_weekly else date
 
     def completed_periods(self):

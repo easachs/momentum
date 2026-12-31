@@ -19,7 +19,7 @@ class FoodForm(OwnedModelForm):
 
 
 class WeightForm(forms.ModelForm):
-    """Not an OwnedModelForm: logging a second weight for a day replaces the first (see the view)."""
+    """Not an OwnedModelForm: a second weight for a day replaces the first (see the view)."""
 
     class Meta:
         model = Weight
