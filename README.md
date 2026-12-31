@@ -1,110 +1,91 @@
-# Momentum - Habit & Job Search Tracker
+# Momentum
 
-A Django-based application that helps users build positive habits while managing their job search process. Combines habit tracking with job application management in a clean, modern interface.
+A habit tracker with streaks, trophies and friends, which grew a job-application tracker, a food log and a
+reading list. Built with Django, Postgres and Tailwind CSS.
 
-![Dashboard Overview](momentum/static/images/dash1.png)
+![The dashboard, with habit statistics by category](docs/screenshots/dashboard.jpg)
 
-## Features
+## What it does
 
-### Habit Tracking
-- Create and manage daily/weekly habits across different categories (Health, Learning, Productivity)
-- Track completion streaks and view progress over time
-- Earn badges for maintaining streaks (7-day, 30-day milestones)
-- AI-powered insights about your habit patterns
-- Visual progress indicators and streak counters
+**Habits.** Daily or weekly, in three categories. Check them off, build a streak, and see how often you
+really do the things you say you do.
 
-![Habits Overview](momentum/static/images/habits.png)
+![The habit list, with streaks and check-off buttons](docs/screenshots/habits.jpg)
 
-### Job Application Management
-- Track job applications from wishlist to offer stage
-- Store application details, deadlines, and interview notes
-- Manage professional contacts (recruiters, hiring managers, references)
-- Track application status changes over time
-- Analytics dashboard showing application pipeline
-- Automated badges for job search milestones
+**Trophies and friends.** Badges for streaks, completions, job-hunting milestones and making a friend.
+Friends can see each other's dashboards, and everybody meets on the leaderboard.
 
-![Applications Dashboard](momentum/static/images/apps.png)
+![AI insights and the trophy shelf](docs/screenshots/trophies.jpg)
 
-### Social Features
-- Connect with friends to view their habit dashboards
-- Leaderboard rankings based on streak consistency
-- Achievement badges for various milestones
-- Share progress and motivate each other
+**Job applications.** Each application from wishlist to offer, with its due date, notes and status history,
+plus the people you met along the way.
 
-![Social Dashboard](momentum/static/images/dash2.png)
+![The application list](docs/screenshots/applications.jpg)
 
-### Technical Features
-- Clean, responsive UI built with Tailwind CSS
-- Google OAuth integration for easy sign-in
-- OpenAI integration for habit insights
-- Comprehensive test coverage
-- Mobile-friendly design
-
-## Technology Stack
-
-- **Backend**: Django 5.1.5
-- **Frontend**: Tailwind CSS
-- **Database**: Postgres
-- **Authentication**: Google OAuth
-- **AI Integration**: OpenAI API
-- **Testing**: Pytest
-- **Task Runner**: Honcho
+**And also** a food and weight log, a reading list, and an optional "Get Insights" button that asks OpenAI
+for a pep talk about your progress.
 
 ## Setup
 
-1. Clone the repository
+You need Python 3.12 or newer, Node 16 or newer, and Postgres running locally.
+
+1. Get the code and install the Python packages:
+
    ```bash
-   git clone https://github.com/yourusername/momentum.git
+   git clone https://github.com/easachs/momentum.git
    cd momentum
-   ```
-
-2. Create a virtual environment:
-   ```bash
    python -m venv env
-   source env/bin/activate  # On Windows: env\Scripts\activate
+   source env/bin/activate
+   pip install -r requirements-dev.txt
    ```
 
-3. Install dependencies:
+2. Create your settings file, then fill it in. Every setting is explained inside.
+
    ```bash
-   pip install -r requirements.txt
+   cp .env.example .env
    ```
 
-4. Create a `.env` file with the following variables:
-   ```
-   DJANGO_SECRET_KEY=your_secret_key
-   GOOGLE_CLIENT_ID=your_google_client_id
-   GOOGLE_CLIENT_SECRET=your_google_client_secret
-   OPENAI_API_KEY=your_openai_key
-   ```
+   Signing in goes through Google, so you need an OAuth client from the
+   [Google Cloud console](https://console.cloud.google.com/apis/credentials). Its redirect URI is
+   `http://localhost:8000/accounts/google/login/callback/`.
 
-5. Run migrations:
+3. Create the database and install Tailwind:
+
    ```bash
+   createdb momentum
    python manage.py migrate
+   python manage.py tailwind install
    ```
 
-6. Start the development server:
+4. Start the web server and the Tailwind watcher together, and open <http://localhost:8000>:
+
    ```bash
    honcho start
    ```
 
-## Project Structure
+To use `/admin/`, sign in once and then make yourself an administrator:
 
-- `habits/`: Main habit tracking functionality
-- `applications/`: Job application management
-- `social/`: Friend connections and social features
-- `theme/`: Tailwind configuration and styling
+```bash
+python manage.py shell -c "User.objects.filter(email='you@example.com').update(is_staff=True, is_superuser=True)"
+```
 
 ## Development
 
-- Follow PEP 8 style guide
-- Write tests for new features
-- Use class-based views for CRUD operations
-- Maintain mobile-first responsive design
-- Keep AI prompts in separate configuration files
-
-## Testing
-
-Run the test suite:
 ```bash
-pytest
+pytest                            # tests (Postgres must be running; no .env needed)
+ruff check . && ruff format .     # lint and format
 ```
+
+[AGENTS.md](AGENTS.md) is the guide to the code: where things live, the conventions, the domain rules, and
+a Rails-to-Django dictionary. Read it before changing anything, whether you are a person or a coding agent.
+
+| App             | What it owns                                             |
+| --------------- | -------------------------------------------------------- |
+| `core/`         | Shared views, forms and template tags                    |
+| `habits/`       | Habits, streaks, statistics, AI insights                 |
+| `applications/` | Job applications and contacts                            |
+| `books/`        | Reading list                                             |
+| `nutrition/`    | Food and weight log                                      |
+| `social/`       | Dashboard, friends, trophies, leaderboard                |
+| `theme/`        | Tailwind                                                 |
+| `momentum/`     | Settings, routes, and the templates every app shares     |
