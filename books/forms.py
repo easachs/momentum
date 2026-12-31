@@ -1,9 +1,11 @@
 from django import forms
 
+from core.forms import DateInput, OwnedModelForm
+
 from .models import Book
 
 
-class BookForm(forms.ModelForm):
+class BookForm(OwnedModelForm):
     class Meta:
         model = Book
         fields = [
@@ -17,84 +19,10 @@ class BookForm(forms.ModelForm):
             "rating",
         ]
         widgets = {
-            "title": forms.TextInput(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                    "placeholder": "Book title",
-                }
-            ),
-            "author": forms.TextInput(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                    "placeholder": "Author name",
-                }
-            ),
-            "pages": forms.NumberInput(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                    "placeholder": "Number of pages",
-                }
-            ),
-            "date_started": forms.DateInput(
-                attrs={
-                    "type": "date",
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                }
-            ),
-            "date_finished": forms.DateInput(
-                attrs={
-                    "type": "date",
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                }
-            ),
-            "status": forms.Select(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                }
-            ),
-            "genre": forms.Select(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                }
-            ),
-            "rating": forms.NumberInput(
-                attrs={
-                    "class": (
-                        "shadow appearance-none border rounded w-full py-2 px-3 "
-                        "text-gray-700 leading-tight focus:outline-none "
-                        "focus:shadow-outline"
-                    ),
-                    "placeholder": "Rating (1-5)",
-                    "min": "1",
-                    "max": "5",
-                }
-            ),
+            "title": forms.TextInput(attrs={"placeholder": "Book title"}),
+            "author": forms.TextInput(attrs={"placeholder": "Author name"}),
+            "pages": forms.NumberInput(attrs={"placeholder": "Number of pages"}),
+            "date_started": DateInput(),
+            "date_finished": DateInput(),
+            "rating": forms.NumberInput(attrs={"placeholder": "Rating (1-5)", "min": 1, "max": 5}),
         }

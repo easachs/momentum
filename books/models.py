@@ -1,19 +1,26 @@
+"""The reading list."""
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 
+from core.models import TimestampedModel
 
-class Book(models.Model):
-    STATUS_CHOICES = [
-        ("TBR", "To Be Read"),
-        ("RDG", "Reading"),
-        ("CMP", "Completed"),
-        ("DNF", "Did Not Finish"),
-    ]
 
-    GENRE_CHOICES = [("FIC", "Fiction"), ("NON", "Non-Fiction")]
+class Book(TimestampedModel):
+    """A book somebody has read, is reading or means to read."""
+
+    class Status(models.TextChoices):
+        TO_BE_READ = "TBR", "To Be Read"
+        READING = "RDG", "Reading"
+        COMPLETED = "CMP", "Completed"
+        DID_NOT_FINISH = "DNF", "Did Not Finish"
+
+    class Genre(models.TextChoices):
+        FICTION = "FIC", "Fiction"
+        NON_FICTION = "NON", "Non-Fiction"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="books"
@@ -21,10 +28,10 @@ class Book(models.Model):
     title = models.CharField(max_length=255)
     author = models.CharField(max_length=255, blank=True)
     pages = models.PositiveIntegerField(null=True, blank=True)
-    genre = models.CharField(max_length=3, choices=GENRE_CHOICES, default="FIC")
+    genre = models.CharField(max_length=3, choices=Genre, default=Genre.FICTION)
     date_started = models.DateField(null=True, blank=True)
     date_finished = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=3, choices=STATUS_CHOICES, default="TBR")
+    status = models.CharField(max_length=3, choices=Status, default=Status.TO_BE_READ)
     rating = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
@@ -33,8 +40,6 @@ class Book(models.Model):
             MaxValueValidator(5, "Rating must be between 1 and 5"),
         ],
     )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-date_started", "-date_finished", "title"]
@@ -47,12 +52,10 @@ class Book(models.Model):
     def __str__(self):
         return f"{self.title} ({self.get_status_display()})"
 
-    def clean(self):
-        # Validate dates
-        if self.date_started and self.date_finished:
-            if self.date_finished < self.date_started:
-                raise ValidationError({"date_finished": "Finish date cannot be before start date"})
+    def get_absolute_url(self):
+        return reverse("books:book_detail", args=[self.pk])
 
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
+    def clean(self):
+        """Checks that involve more than one field. Forms run this along with the validators above."""
+        if self.date_started and self.date_finished and self.date_finished < self.date_started:
+            raise ValidationError({"date_finished": "Finish date cannot be before start date"})

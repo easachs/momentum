@@ -1,3 +1,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Named styles for things that appear on nearly every page. Anything used once or twice should stay
+ * as plain utility classes in its template.
+ */
+@layer base {
+    body {
+        @apply bg-gray-50 leading-normal tracking-normal;
+        font-family: 'Inter', sans-serif;
+    }
+}
+
+@layer components {
+    .card { @apply rounded-lg bg-white p-6 shadow; }
+    .link { @apply text-blue-600 hover:text-blue-800; }
+
+    /* Buttons, and links that look like them: class="btn btn-blue" */
+    .btn { @apply inline-block rounded px-3 py-1.5 text-sm text-white transition-colors md:px-4 md:py-2 md:text-base; }
+    .btn-blue { @apply bg-blue-500 hover:bg-blue-600; }
+    .btn-green { @apply bg-green-500 hover:bg-green-600; }
+    .btn-purple { @apply bg-purple-500 hover:bg-purple-600; }
+    .btn-red { @apply bg-red-500 hover:bg-red-600; }
+    .btn-yellow { @apply bg-yellow-500 hover:bg-yellow-600; }
+    .btn-outline { @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50; }
+
+    .field-input {
+        @apply mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500;
+    }
+
+    /* Rounded links used to filter a list */
+    .filter-pill {
+        @apply inline-flex items-center gap-2 rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-blue-200;
+    }
+    .filter-pill-active { @apply bg-blue-100 text-blue-800; }
+
+    .table-heading { @apply px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500; }
+}

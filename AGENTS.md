@@ -74,6 +74,7 @@ have a social effect (finishing a habit earns a trophy), `social/signals.py` lis
 | `enum :status`                          | `models.TextChoices`                                                |
 | `t.timestamps`                          | `core.models.TimestampedModel`                                      |
 | `validates :name, uniqueness: { scope: :user_id }` | `UniqueConstraint` on the model                          |
+| Validations run on every `save`          | they run in forms and the admin only; `save()` skips them           |
 | `after_commit` callback / notification  | signal receiver (`social/signals.py`)                               |
 | `includes(:completions)`                | `prefetch_related("completions")`                                   |
 | View helper                             | template tag or filter (`core/templatetags/ui.py`)                  |
@@ -107,8 +108,8 @@ string of utilities. Tailwind only ships class names it can find as complete lit
 (`bg-{{ color }}-100`). Class names living in Python must be in a file listed in `tailwind.config.js`.
 
 **Comments.** Every module, class and non-obvious function has a docstring that says why it exists or what
-would surprise you. Don't narrate what the next line plainly does. In templates use `{# ... #}`, which is
-stripped, not `<!-- ... -->`, which is sent to the browser.
+would surprise you. Don't narrate what the next line plainly does. In templates use `{# one line #}` or
+`{% comment %}` (after `{% extends %}`), which are stripped, not `<!-- ... -->`, which reaches the browser.
 
 **Keep it simple.** Three similar lines beat a premature abstraction. Delete dead code; git remembers it.
 
