@@ -1,47 +1,19 @@
 from django import forms
+from django.utils import timezone
+
+from core.forms import OwnedModelForm
 
 from .models import Habit
 
 
-class HabitForm(forms.ModelForm):
+class HabitForm(OwnedModelForm):
     class Meta:
         model = Habit
         fields = ["name", "category", "frequency", "description"]
         widgets = {
-            "name": forms.TextInput(
-                attrs={
-                    "class": (
-                        "mt-1 block w-full rounded-md border-gray-300 shadow-sm "
-                        "focus:border-blue-500 focus:ring-blue-500"
-                    ),
-                    "placeholder": "Exercise, Read, Meditate...",
-                }
-            ),
-            "category": forms.Select(
-                attrs={
-                    "class": (
-                        "mt-1 block w-full rounded-md border-gray-300 shadow-sm "
-                        "focus:border-blue-500 focus:ring-blue-500"
-                    )
-                }
-            ),
-            "frequency": forms.Select(
-                attrs={
-                    "class": (
-                        "mt-1 block w-full rounded-md border-gray-300 shadow-sm "
-                        "focus:border-blue-500 focus:ring-blue-500"
-                    )
-                }
-            ),
+            "name": forms.TextInput(attrs={"placeholder": "Exercise, Read, Meditate..."}),
             "description": forms.Textarea(
-                attrs={
-                    "class": (
-                        "mt-1 block w-full rounded-md border-gray-300 shadow-sm "
-                        "focus:border-blue-500 focus:ring-blue-500 h-32"
-                    ),
-                    "rows": 3,
-                    "placeholder": "Optional description of your habit...",
-                }
+                attrs={"rows": 5, "placeholder": "Optional description of your habit..."}
             ),
         }
         help_texts = {
@@ -50,3 +22,15 @@ class HabitForm(forms.ModelForm):
             "frequency": "How often do you want to do this habit?",
             "description": "Add any additional details about your habit (optional)",
         }
+
+
+class ToggleForm(forms.Form):
+    """Validates the check-off buttons, which post nothing (meaning today) or a date."""
+
+    date = forms.DateField(required=False)
+
+    def clean_date(self):
+        date = self.cleaned_data["date"] or timezone.localdate()
+        if date > timezone.localdate():
+            raise forms.ValidationError("You can't complete a habit in the future.")
+        return date

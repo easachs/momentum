@@ -10,6 +10,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from applications.models import Application, Contact
+from habits.models import HabitCompletion
 
 from .services.badges.badge_service import BadgeService
 
@@ -22,3 +23,10 @@ def award_application_badges(instance, **kwargs):
 @receiver(post_save, sender=Contact)
 def award_contact_badges(instance, **kwargs):
     BadgeService(instance.user).check_contact_badges()
+
+
+@receiver(post_save, sender=HabitCompletion)
+def award_habit_badges(instance, **kwargs):
+    service = BadgeService(instance.habit.user)
+    service.check_completion_badges()
+    service.check_streak_badges()

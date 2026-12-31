@@ -1,0 +1,11 @@
+{# The round check-off button. Expects `habit`, `done` (is it green?), `icon_name` and `label`. #}
+{# Pass `date` to check off a day other than today. #}
+{% load ui %}
+<form method="post" action="{% url 'habits:toggle_completion' habit.pk %}">
+    {% csrf_token %}
+    {% if date %}<input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">{% endif %}
+    <button type="submit" aria-label="{{ label }}" aria-pressed="{{ done|yesno:'true,false' }}" title="{{ label }}"
+            class="p-2 rounded-full transition-all duration-200 {% if done %}bg-green-200 text-green-700 hover:bg-green-300{% else %}bg-gray-100 text-gray-400 hover:bg-gray-200{% endif %}">
+        {% icon icon_name "h-6 w-6" %}
+    </button>
+</form>

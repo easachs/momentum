@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load badges.filters %}
 
 {% block content %}
@@ -31,4 +32,8 @@
         {% endif %}
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'social/ai_insights.js' %}" defer></script>
 {% endblock %}

@@ -7,10 +7,9 @@
         
         <select onchange="window.location.href='?category=' + this.value"
                 class="bg-white border rounded px-3 py-2 text-gray-700">
-            {% for category in categories %}
-                <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>
-                    {{ category|title }}
-                </option>
+            <option value="">All</option>
+            {% for value, label in category_choices %}
+                <option value="{{ value }}" {% if value == request.GET.category %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
     </div>
@@ -29,8 +28,8 @@
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-                {% for entry in leaderboard_data %}
-                    <tr class="{% if entry.user == user %}bg-blue-50{% endif %}">
+                {% for entry in rows %}
+                    <tr class="{% if entry.member == user %}bg-blue-50{% endif %}">
                         <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                             {% if forloop.counter == 1 %}🥇
                             {% elif forloop.counter == 2 %}🥈
@@ -39,9 +38,9 @@
                             {% endif %}
                         </td>
                         <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            <a href="{% url 'social:dashboard' username=entry.user.username %}" 
+                            <a href="{% url 'social:dashboard' username=entry.member.username %}" 
                                class="text-blue-600 hover:text-blue-800">
-                                {{ entry.user.username }}
+                                {{ entry.member.username }}
                             </a>
                         </td>
                         <td class="px-4 sm:px-6 py-4">
@@ -65,13 +64,13 @@
                             {{ entry.badge_count }}
                         </td>
                         <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {{ entry.completion_rate|floatformat:1 }}%
+                            {{ entry.completion_rate }}%
                         </td>
                         <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {{ entry.total_habits }}
                         </td>
                         <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {{ entry.current_streak }}
+                            {{ entry.best_streak }}
                         </td>
                     </tr>
                 {% endfor %}

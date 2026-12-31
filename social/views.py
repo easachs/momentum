@@ -1,15 +1,12 @@
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
-from django.views.generic import DetailView, View
+from django.views.generic import DetailView, TemplateView, View
 
-from applications.models import Application
-from habits.models import AIHabitSummary, Habit, HabitCompletion
+from habits.analytics import summarize, summarize_by_category
+from habits.models import Habit
 from social.models import Badge, Friendship
 from social.services.badges.badge_service import BadgeService
 
@@ -25,8 +22,9 @@ class DashboardView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         viewed_user = self.object
 
-        # Add is_own_profile to context
-        context["is_own_profile"] = self.request.user == viewed_user
+        is_own_dashboard = self.request.user == viewed_user
+        context["is_own_dashboard"] = is_own_dashboard
+        context["whose"] = "Your" if is_own_dashboard else f"{viewed_user.username}'s"
 
         # Get friendship status
         friendship = (
@@ -48,27 +46,12 @@ class DashboardView(LoginRequiredMixin, DetailView):
 
         # Only include analytics if viewing own profile or is friend
         if self.request.user == viewed_user or (friendship and friendship.status == "accepted"):
-            habits = (
-                Habit.objects.filter(user=viewed_user)
-                .select_related("user")
-                .prefetch_related(
-                    Prefetch(
-                        "completions", queryset=HabitCompletion.objects.order_by("-completed_at")
-                    )
-                )
-            )
-
-            # Wrap analytics in habit_analytics key
-            context["habit_analytics"] = get_habit_analytics(habits)
+            habits = viewed_user.habits.prefetch_related("completions")
             context.update(
-                {
-                    "badges": Badge.objects.filter(user=viewed_user),
-                    "recent_applications": Application.objects.filter(user=viewed_user).order_by(
-                        "-updated_at"
-                    )[:5],
-                    "latest_summary": AIHabitSummary.objects.filter(user=viewed_user).first(),
-                    "application_analytics": viewed_user.applications.summary(),
-                }
+                habit_summary=summarize(habits),
+                category_summaries=summarize_by_category(habits),
+                application_summary=viewed_user.applications.summary(),
+                latest_summary=viewed_user.ai_summaries.first(),
             )
 
         # If user doesn't have wishlist badge yet, check for expired items
@@ -175,128 +158,30 @@ class FriendsListView(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
 
-class LeaderboardView(LoginRequiredMixin, View):
+class LeaderboardView(LoginRequiredMixin, TemplateView):
+    """Every member with habits, by completion rate. `?category=` counts only habits of that kind."""
+
     template_name = "social/leaderboard.html"
 
-    def get(self, request):
-        user = get_user_model()
-        users = user.objects.all()
-        selected_category = request.GET.get("category", "all")
+    def get_context_data(self, **kwargs):
+        habits = Habit.objects.prefetch_related("completions")
+        category = self.request.GET.get("category")
+        if category in Habit.Category:
+            habits = habits.filter(category=category)
 
-        # Calculate stats for each user
-        leaderboard_data = []
-        for user in users:
-            habits = user.habits.all()
-            if selected_category != "all":
-                habits = habits.filter(category=selected_category)
-
-            if not habits:  # Skip users with no habits in this category
-                continue
-
-            total_completions = sum(habit.completions.count() for habit in habits)
-            total_possible = sum(habit.get_total_possible_completions() for habit in habits)
-
-            completion_rate = (
-                (total_completions / total_possible * 100) if total_possible > 0 else 0
-            )
-            current_streak = max((habit.current_streak() for habit in habits), default=0)
-
-            # Get user's badges
-            badges = Badge.get_user_highest_badges(user)
-            badge_count = sum(1 for badge in badges.values() if badge is not None)
-
-            leaderboard_data.append(
-                {
-                    "user": user,
-                    "total_completions": total_completions,
-                    "completion_rate": completion_rate,
-                    "current_streak": current_streak,
-                    "total_habits": habits.count(),
-                    "badges": badges,
-                    "badge_count": badge_count,
-                }
-            )
-
-        leaderboard_data.sort(key=lambda x: (-x["completion_rate"], -x["total_completions"]))
-
-        context = {
-            "leaderboard_data": leaderboard_data,
-            "selected_category": selected_category,
-            "categories": ["all"] + [c[0] for c in Habit.CATEGORY_CHOICES],
-        }
-
-        return render(request, self.template_name, context)
-
-
-def get_habit_analytics(habits):
-    today = timezone.localtime(timezone.now()).date()
-    start_of_week = today - timedelta(days=today.weekday())
-
-    habits = habits.annotate(
-        completions_count=Count("completions", filter=Q(completions__completed_at__lte=today)),
-        week_count=Count(
-            "completions",
-            filter=Q(
-                completions__completed_at__gte=start_of_week, completions__completed_at__lte=today
-            ),
-        ),
-        streak_days=Subquery(
-            HabitCompletion.objects.filter(habit=OuterRef("pk"), completed_at__lte=today)
-            .values("habit")
-            .annotate(streak=Count("id"))
-            .values("streak")[:1]
-        ),
-    )
-
-    habits_data = []
-    for habit in habits:
-        habits_data.append(
-            {
-                "name": habit.name,
-                "category": habit.category,
-                "frequency": habit.frequency,
-                "completions_count": habit.completions_count,
-                "possible_completions": habit.get_total_possible_completions(),
-                "week_count": habit.week_count,
-                "streak_days": habit.streak_days or 0,
-            }
+        members = get_user_model().objects.prefetch_related(
+            Prefetch("habits", queryset=habits, to_attr="ranked_habits")
         )
+        rows = [
+            {"member": member, "badges": Badge.get_user_highest_badges(member)}
+            | summarize(member.ranked_habits)
+            for member in members
+            if member.ranked_habits
+        ]
+        for row in rows:
+            row["badge_count"] = sum(1 for badge in row["badges"].values() if badge)
+        rows.sort(key=lambda row: (row["completion_rate"], row["completed"]), reverse=True)
 
-    # Calculate totals using annotated values
-    total_completions = sum(h["completions_count"] for h in habits_data)
-    total_possible = sum(h["possible_completions"] for h in habits_data)
-
-    by_category = {}
-    for habit in habits_data:
-        cat = habit["category"]
-        if cat not in by_category:
-            by_category[cat] = {"completed": 0, "possible": 0, "count": 0, "streak": 0}
-        by_category[cat]["completed"] += habit["completions_count"]
-        by_category[cat]["possible"] += habit["possible_completions"]
-        by_category[cat]["count"] += 1
-        by_category[cat]["streak"] = max(by_category[cat]["streak"], habit["streak_days"])
-
-    category_stats = []
-    for category, data in by_category.items():
-        if data["possible"] > 0:
-            category_stats.append(
-                {
-                    "category": category,
-                    "completed": data["completed"],
-                    "total": data["possible"],
-                    "habit_count": data["count"],
-                    "percentage": round(data["completed"] * 100 / data["possible"], 1),
-                }
-            )
-
-    # Return all required analytics fields
-    return {
-        "total_habits": len(habits_data),
-        "completion_rate": round(
-            total_completions * 100 / total_possible if total_possible > 0 else 0.0, 1
-        ),
-        "this_week_completions": sum(h["week_count"] for h in habits_data),
-        "category_stats": category_stats,
-        "best_streak": max((h["streak_days"] for h in habits_data), default=0),
-        "habits": habits,
-    }
+        return super().get_context_data(
+            rows=rows, category_choices=Habit.Category.choices, **kwargs
+        )
