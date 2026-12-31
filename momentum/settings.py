@@ -55,7 +55,6 @@ INSTALLED_APPS = [
     "tailwind",
     "theme",
     "widget_tweaks",
-    "django_extensions",
     # Remove duplicate entries and use the Config classes
     "applications.apps.ApplicationsConfig",
     "books.apps.BooksConfig",

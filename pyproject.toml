@@ -1,0 +1,35 @@
+# Tooling config. Dependencies live in requirements.txt and requirements-dev.txt.
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "momentum.settings_test"
+python_files = ["test_*.py"]
+# Four workers, each with its own test database. Use `-n 0` when dropping into a debugger.
+addopts = "-n 4"
+
+[tool.coverage.run]
+source = ["applications", "books", "core", "habits", "nutrition", "social"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations", "env", "venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # pycodestyle + pyflakes: errors and unused names
+    "I",            # import order
+    "B",            # likely bugs
+    "UP",           # outdated syntax
+    "DJ",           # Django-specific mistakes
+    "SIM",          # needless complexity
+    "PT",           # pytest style
+    "T20",          # leftover print()
+]
+ignore = [
+    "DJ001",  # null=True on text fields. Changing it means rewriting existing rows for no visible gain.
+]

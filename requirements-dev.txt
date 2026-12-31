@@ -1,0 +1,18 @@
+# Everything needed to work on the project (the :development, :test group of a Gemfile).
+-r requirements.txt
+
+# Running
+honcho~=2.0                  # runs the Procfile (foreman)
+django-browser-reload~=1.21  # refreshes the page when a template changes
+django-debug-toolbar~=6.0    # query count and timing panel
+
+# Testing
+pytest~=9.2
+pytest-django~=4.14
+pytest-xdist~=3.9            # runs tests in parallel, one database per worker
+pytest-cov~=7.1
+factory-boy~=3.3             # a port of FactoryBot
+freezegun~=1.5               # travel_to
+
+# Linting and formatting
+ruff~=0.17.8

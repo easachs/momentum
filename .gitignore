@@ -1,38 +1,31 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-*.egg-info/
-.installed.cfg
-*.egg
+venv/
+.venv/
+
+# Test and lint output
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
 
 # Django
 *.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+*.sqlite3
 media/
+staticfiles/
 
-# Environment variables
+# Compiled Tailwind stylesheet, rebuilt by `python manage.py tailwind build`
+theme/static/css/dist/
+node_modules/
+
+# Secrets
 .env
 
-# IDE specific files
+# Editors and operating systems
 .vscode/
 .idea/
 *.swp
-*.swo
-.coverage
+.DS_Store
